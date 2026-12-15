@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { List, X } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
 import { navLinks } from "@/lib/assets";
 import AccountNav from "@/components/AccountNav";
 import CartDropdown from "@/components/CartDropdown";
 import Logo from "@/components/Logo";
 import ReserveLink from "@/components/ReserveLink";
 import ThemeToggle from "@/components/ThemeToggle";
+import { easeOut } from "@/lib/motion";
 
 export default function Header() {
   const pathname = usePathname();
@@ -26,10 +28,15 @@ export default function Header() {
   }, [pathname]);
 
   return (
-    <header className="fixed top-5 z-50 w-full px-4 sm:px-8 lg:left-1/2 lg:w-auto lg:-translate-x-1/2 lg:px-0">
+    <motion.header
+      className="fixed top-5 z-50 w-full px-4 sm:px-8 lg:left-1/2 lg:w-auto lg:-translate-x-1/2 lg:px-0"
+      initial={{ y: -28, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.8, delay: 0.4, ease: easeOut }}
+    >
       <nav
         aria-label="Main"
-        className="relative mx-auto flex h-full flex-col rounded-[19px] bg-black ring-1 ring-white/15 lg:flex-row"
+        className="relative mx-auto flex h-full flex-col rounded-[19px] bg-black/90 ring-1 ring-white/15 backdrop-blur-md lg:flex-row"
       >
         <div className="flex w-full items-center justify-between gap-3 p-4 sm:gap-5 lg:gap-6">
           <Link href="/" aria-label="Go to home" className="relative flex shrink-0 items-center justify-center px-1">
@@ -46,11 +53,16 @@ export default function Header() {
                 <li key={link.href} className="relative flex h-full items-center justify-center">
                   <Link
                     href={link.href}
-                    className={`whitespace-nowrap p-3 text-sm tracking-wide transition-all duration-300 hover:scale-[1.03] hover:text-white ${
+                    className={`group relative whitespace-nowrap p-3 text-sm tracking-wide transition-all duration-300 hover:scale-[1.03] hover:text-white ${
                       active ? "text-white" : "text-white/55"
                     }`}
                   >
                     {link.label}
+                    <span
+                      className={`absolute inset-x-3 -bottom-0.5 h-px origin-left bg-[#e0b12c] transition-transform duration-300 ${
+                        active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+                      }`}
+                    />
                   </Link>
                 </li>
               );
@@ -72,27 +84,35 @@ export default function Header() {
             {open ? <X size={22} weight="bold" /> : <List size={22} weight="bold" />}
           </button>
         </div>
-        {open ? (
-          <ul className="flex flex-col gap-1 px-6 pb-6 lg:hidden">
-            {navLinks.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className="block rounded-lg px-3 py-3 text-sm text-white transition-colors hover:bg-white/10"
-                >
-                  {link.label}
-                </Link>
+        <AnimatePresence>
+          {open ? (
+            <motion.ul
+              className="flex flex-col gap-1 overflow-hidden px-6 pb-6 lg:hidden"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.35, ease: easeOut }}
+            >
+              {navLinks.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="block rounded-lg px-3 py-3 text-sm text-white transition-colors hover:bg-white/10"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <AccountNav className="block rounded-lg px-3 py-3 text-sm text-white transition-colors hover:bg-white/10" />
               </li>
-            ))}
-            <li>
-              <AccountNav className="block rounded-lg px-3 py-3 text-sm text-white transition-colors hover:bg-white/10" />
-            </li>
-            <li>
-              <ThemeToggle variant="menu" />
-            </li>
-          </ul>
-        ) : null}
+              <li>
+                <ThemeToggle variant="menu" />
+              </li>
+            </motion.ul>
+          ) : null}
+        </AnimatePresence>
       </nav>
-    </header>
+    </motion.header>
   );
 }

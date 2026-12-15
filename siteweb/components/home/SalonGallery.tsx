@@ -1,4 +1,5 @@
 import CatalogImage from "@/components/CatalogImage";
+import HoverZoom from "@/components/motion/HoverZoom";
 import type { ReactNode } from "react";
 
 export const SALON_GALLERY_TILES = [
@@ -30,7 +31,7 @@ export default function SalonGallery({
           key={`${src}-${i}`}
           className={`${SALON_GALLERY_TILES[i] ?? "col-span-6 min-h-[220px] md:col-span-4"} h-full`}
         >
-          <div className="relative h-full min-h-[inherit] overflow-hidden rounded-xl bg-black">
+          <HoverZoom delay={Math.min(i, 6) * 0.05} className="relative h-full min-h-[inherit] rounded-xl bg-black">
             {renderTile ? (
               renderTile(src, i)
             ) : (
@@ -40,7 +41,7 @@ export default function SalonGallery({
                 sizes="(min-width: 768px) 50vw, 100vw"
               />
             )}
-          </div>
+          </HoverZoom>
         </div>
       ))}
     </div>

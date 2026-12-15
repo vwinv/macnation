@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import Logo from "@/components/Logo";
+import { easeOut } from "@/lib/motion";
 
 export default function Preloader() {
   const prefersReduced = useReducedMotion();
@@ -19,8 +20,8 @@ export default function Preloader() {
       setVisible(false);
       return;
     }
-    const fadeTimer = window.setTimeout(() => setFade(true), 1700);
-    const hideTimer = window.setTimeout(() => setVisible(false), 2200);
+    const fadeTimer = window.setTimeout(() => setFade(true), 1750);
+    const hideTimer = window.setTimeout(() => setVisible(false), 2300);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(hideTimer);
@@ -36,32 +37,37 @@ export default function Preloader() {
       }`}
       aria-hidden="true"
     >
-      <div className="relative flex flex-col items-center" style={{ perspective: 1100 }}>
+      <div className="relative flex flex-col items-center" style={{ perspective: 1200 }}>
+        <motion.div
+          className="absolute h-64 w-64 rounded-full bg-[#e0b12c]/15 blur-3xl"
+          animate={{ scale: [0.8, 1.15, 0.9], opacity: [0.2, 0.55, 0.25] }}
+          transition={{ duration: 2.2, ease: "easeInOut" }}
+        />
         <motion.div
           className="relative"
           style={{ transformStyle: "preserve-3d" }}
-          initial={{ rotateY: -220, scale: 0.45, opacity: 0 }}
+          initial={{ rotateY: -240, scale: 0.4, opacity: 0 }}
           animate={{ rotateY: 0, scale: 1, opacity: 1 }}
-          transition={{ duration: 1.35, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 1.4, ease: easeOut }}
         >
-          <motion.div
-            className="absolute -inset-8 rounded-full bg-[#e0b12c]/20 blur-2xl"
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: [0, 0.9, 0.35], scale: [0.6, 1.15, 1] }}
-            transition={{ duration: 1.35, ease: [0.16, 1, 0.3, 1] }}
-          />
-          <div className="relative drop-shadow-[0_0_28px_rgba(224,177,44,0.55)]">
+          <div className="relative drop-shadow-[0_0_32px_rgba(224,177,44,0.6)]">
             <Logo className="h-20 w-52" title="" priority onDark />
           </div>
         </motion.div>
         <motion.p
-          className="mt-7 font-bebas text-3xl tracking-[0.22em] text-white"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.55, duration: 0.5 }}
+          className="mt-7 font-bebas text-3xl tracking-[0.28em] text-white"
+          initial={{ opacity: 0, y: 14, letterSpacing: "0.08em" }}
+          animate={{ opacity: 1, y: 0, letterSpacing: "0.28em" }}
+          transition={{ delay: 0.5, duration: 0.7, ease: easeOut }}
         >
           MAC NATION
         </motion.p>
+        <motion.div
+          className="gold-line mt-5 h-px w-16 origin-left"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ delay: 0.85, duration: 0.7, ease: easeOut }}
+        />
       </div>
     </div>
   );

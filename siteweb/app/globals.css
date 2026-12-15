@@ -255,6 +255,33 @@ html.dark .neon-card {
   }
 }
 
+.gold-veil {
+  background: radial-gradient(ellipse at 50% 18%, rgba(224, 177, 44, 0.22), transparent 58%);
+}
+
+.ken-burns {
+  will-change: transform;
+}
+
+.ken-burns-slow {
+  animation: kenburns 22s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ken-burns-slow {
+    animation: none;
+  }
+}
+
+@keyframes kenburns {
+  from {
+    transform: scale(1.12) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.02) translate3d(0, -2%, 0);
+  }
+}
+
 @keyframes shine {
   0%,
   55% {

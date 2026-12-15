@@ -37,13 +37,15 @@ export default function PageHero({
     >
       {showImage && image ? (
         <>
-          <CatalogImage
-            src={image}
-            alt=""
-            priority
-            className="z-[1] object-cover object-[50%_42%]"
-            sizes="100vw"
-          />
+          <div className="absolute inset-0 z-[1] overflow-hidden">
+            <CatalogImage
+              src={image}
+              alt=""
+              priority
+              className="z-[1] object-cover object-[50%_42%] ken-burns-slow"
+              sizes="100vw"
+            />
+          </div>
           {blur ? (
             <div className="absolute inset-0 z-[2] bg-black/45 backdrop-blur-sm" />
           ) : photo ? (
@@ -64,12 +66,14 @@ export default function PageHero({
           }`}
         >
           {kicker ? (
-            <span className="mb-5 rounded-[14px] border-[0.5px] border-[#e0b12c]/40 px-4 py-2 text-sm font-medium text-black">
-              {kicker}
-            </span>
+            <Reveal>
+              <span className="mb-5 rounded-[14px] border-[0.5px] border-[#e0b12c]/40 px-4 py-2 text-sm font-medium tracking-[0.18em] text-black">
+                {kicker}
+              </span>
+            </Reveal>
           ) : null}
           {title ? (
-            <Reveal>
+            <Reveal delay={0.08}>
               <h1
                 className={`title1 max-w-4xl text-5xl sm:text-6xl md:text-7xl ${
                   blackWhite || photo || blur ? "!text-white" : ""
@@ -80,7 +84,7 @@ export default function PageHero({
             </Reveal>
           ) : null}
           {subtitle ? (
-            <Reveal delay={0.08}>
+            <Reveal delay={0.16}>
               <p
                 className={`mt-6 max-w-[60ch] text-sm leading-relaxed md:text-base ${
                   photo || blur ? "text-white/85" : "text-gray-600"
