@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { easeOut } from "@/lib/motion";
+import { easeOut, scrollViewport } from "@/lib/motion";
+import { useMotionReady } from "@/components/motion/MotionReady";
 
 const presets = {
   up: {
@@ -40,20 +40,20 @@ export default function Reveal({
   y?: number;
   preset?: keyof typeof presets;
 }) {
-  const prefersReduced = useReducedMotion();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const reduce = mounted && Boolean(prefersReduced);
-  const variant = preset === "up" && y !== 24
-    ? { hidden: { opacity: 0, y, filter: "blur(8px)" }, show: { opacity: 1, y: 0, filter: "blur(0px)" } }
-    : presets[preset];
+  const reduce = useReducedMotion();
+  const ready = useMotionReady();
+  const variant =
+    preset === "up" && y !== 24
+      ? { hidden: { opacity: 0, y, filter: "blur(8px)" }, show: { opacity: 1, y: 0, filter: "blur(0px)" } }
+      : presets[preset];
 
   return (
     <motion.div
+      key={ready ? "live" : "wait"}
       className={className}
       initial={reduce ? false : "hidden"}
-      whileInView="show"
-      viewport={{ once: true, amount: 0.12, margin: "0px 0px 12% 0px" }}
+      whileInView={ready && !reduce ? "show" : reduce ? "show" : undefined}
+      viewport={scrollViewport}
       variants={variant}
       transition={{ duration: reduce ? 0 : 0.95, delay: reduce ? 0 : delay, ease: easeOut }}
     >

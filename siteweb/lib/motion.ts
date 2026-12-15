@@ -18,3 +18,10 @@ export const wordReveal = {
   hidden: { opacity: 0, y: "0.55em" },
   show: { opacity: 1, y: 0 },
 };
+
+/** Intersection: the block must really enter the screen, not the whole page. */
+export const scrollViewport = {
+  once: true,
+  amount: 0.35,
+  margin: "-12% 0px -12% 0px",
+} as const;

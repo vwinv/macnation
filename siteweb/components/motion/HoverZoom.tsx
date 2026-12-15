@@ -1,6 +1,8 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import { scrollViewport } from "@/lib/motion";
+import { useMotionReady } from "@/components/motion/MotionReady";
 
 export default function HoverZoom({
   children,
@@ -12,12 +14,14 @@ export default function HoverZoom({
   delay?: number;
 }) {
   const reduce = useReducedMotion();
+  const ready = useMotionReady();
   return (
     <motion.div
+      key={ready ? "live" : "wait"}
       className={`overflow-hidden ${className}`}
       initial={reduce ? false : { opacity: 0, y: 28, scale: 0.97 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.3 }}
+      whileInView={ready && !reduce ? { opacity: 1, y: 0, scale: 1 } : reduce ? { opacity: 1, y: 0, scale: 1 } : undefined}
+      viewport={scrollViewport}
       transition={{ duration: reduce ? 0 : 0.9, delay: reduce ? 0 : delay, ease: [0.16, 1, 0.3, 1] }}
       whileHover={reduce ? undefined : { scale: 1.02 }}
     >

@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { motion, useInView, useReducedMotion } from "motion/react";
+import { useRef } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { easeOut } from "@/lib/motion";
+import { useMotionReady } from "@/components/motion/MotionReady";
+import { useScrollInView } from "@/components/motion/useScrollInView";
 
 export default function SplitWords({
   text,
@@ -19,17 +21,10 @@ export default function SplitWords({
 }) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
-  const seen = useInView(ref, { once: true, amount: 0.05, margin: "120px 0px" });
-  const [fallback, setFallback] = useState(!inView);
+  const ready = useMotionReady();
+  const seen = useScrollInView(ref, Boolean(ready && inView && !reduce));
   const words = text.split(" ").filter(Boolean);
-
-  useEffect(() => {
-    if (!inView) return;
-    const t = window.setTimeout(() => setFallback(true), 900);
-    return () => window.clearTimeout(t);
-  }, [inView]);
-
-  const show = Boolean(reduce) || !inView || seen || fallback;
+  const show = Boolean(reduce) || !inView || seen;
 
   return (
     <Tag ref={ref as never} className={className}>

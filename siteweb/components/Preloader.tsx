@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import Logo from "@/components/Logo";
 import { easeOut } from "@/lib/motion";
+import { useMarkMotionReady } from "@/components/motion/MotionReady";
 
 export default function Preloader() {
   const prefersReduced = useReducedMotion();
+  const markReady = useMarkMotionReady();
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(true);
   const [fade, setFade] = useState(false);
@@ -16,17 +18,26 @@ export default function Preloader() {
 
   useEffect(() => {
     if (!mounted) return;
+    const html = document.documentElement;
     if (reduce) {
+      html.style.overflow = "";
       setVisible(false);
+      markReady();
       return;
     }
+    html.style.overflow = "hidden";
     const fadeTimer = window.setTimeout(() => setFade(true), 1750);
-    const hideTimer = window.setTimeout(() => setVisible(false), 2300);
+    const hideTimer = window.setTimeout(() => {
+      html.style.overflow = "";
+      setVisible(false);
+      markReady();
+    }, 2300);
     return () => {
+      html.style.overflow = "";
       window.clearTimeout(fadeTimer);
       window.clearTimeout(hideTimer);
     };
-  }, [mounted, reduce]);
+  }, [mounted, reduce, markReady]);
 
   if (!visible) return null;
 
