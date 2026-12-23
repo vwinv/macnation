@@ -571,7 +571,8 @@ export default function BookingForm({ initialServiceId }: { initialServiceId?: s
   }
 
   return (
-    <form ref={box} noValidate onSubmit={onSubmit} className="scroll-mt-28">
+    <div ref={box} className="scroll-mt-28">
+    <form noValidate onSubmit={onSubmit}>
       <div className="flex flex-wrap items-start" style={{ gap: "clamp(32px, 4vw, 64px)" }}>
         <div className="flex min-w-0 flex-[999_1_560px] flex-col" style={{ gap: 48 }}>
           <div className="flex flex-col" style={{ gap: 18 }}>
@@ -746,5 +747,6 @@ export default function BookingForm({ initialServiceId }: { initialServiceId?: s
         </aside>
       </div>
     </form>
+    </div>
   );
 }
