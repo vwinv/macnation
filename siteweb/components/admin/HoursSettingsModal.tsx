@@ -205,7 +205,7 @@ export default function HoursSettingsModal({ onClose }: { onClose: () => void })
               );
             })}
           </ul>
-          <button type="submit" disabled={busy === "hours"} className="btn-gold mt-4 h-10 cursor-pointer rounded-lg px-4 text-sm font-medium disabled:opacity-50">
+          <button type="submit" disabled={busy === "hours"} className="mt-4 h-10 cursor-pointer rounded-lg bg-black px-4 text-sm font-medium text-white disabled:opacity-50">
             {busy === "hours" ? "Enregistrement…" : "Enregistrer les horaires"}
           </button>
         </form>

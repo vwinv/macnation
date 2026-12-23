@@ -1,13 +1,15 @@
 "use client";
 
-import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { CaretLeft, CaretRight, CheckCircle } from "@phosphor-icons/react";
+import { FormEvent, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { bookingAmount, DOMICILE_FEE, formatFcfa, isQuotedService } from "@/lib/money";
+import CatalogImage from "@/components/CatalogImage";
 import SoftPay from "@/components/SoftPay";
 import { BOOKING_RESET_EVENT, BOOKING_SERVICE_EVENT, takeBookingService } from "@/lib/booking-intent";
+import { people } from "@/lib/assets";
+import { services as fallbackCatalog } from "@/lib/data";
+import { bookingAmount, formatFcfa, isQuotedService, parseFcfa } from "@/lib/money";
 
-const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"] as const;
 const MONTHS = [
   "Janvier",
   "Février",
@@ -23,9 +25,6 @@ const MONTHS = [
   "Décembre",
 ] as const;
 
-const STEP_LABELS_PAY = ["Prestation", "Créneau", "Paiement"] as const;
-const STEP_LABELS_QUOTE = ["Prestation", "Créneau", "Infos"] as const;
-
 type MembershipInfo = {
   planName: string;
   visitsLeft: number;
@@ -39,6 +38,7 @@ type Confirmation = {
   service: string;
   dateLabel: string;
   time: string;
+  when: string;
   place: "salon" | "domicile";
   address: string;
   invoiceId?: string;
@@ -51,32 +51,13 @@ type Confirmation = {
   loginRequired?: boolean;
 };
 
-function startOfDay(d: Date) {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
-}
-
-function sameDay(a: Date, b: Date) {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-}
-
-function toIso(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-function weekdayLabel(date: Date) {
-  return new Intl.DateTimeFormat("fr-FR", { weekday: "long" }).format(date);
-}
-
-function dateLabel(date: Date) {
-  return `${weekdayLabel(date)} ${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
-}
-
 type BookingService = {
   id: string;
   name: string;
   duration: string;
   price: number | null;
   priceLabel: string | null;
+  image?: string;
 };
 
 type DaySlot = {
@@ -93,6 +74,27 @@ type ScheduleHour = {
   closeTime: string;
 };
 
+function startOfDay(d: Date) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function sameDay(a: Date, b: Date) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function toIso(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function dateLabel(date: Date) {
+  return `${new Intl.DateTimeFormat("fr-FR", { weekday: "long" }).format(date)} ${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+function whenLabel(date: Date, time: string) {
+  const day = date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  return time ? `${day} à ${time}` : day;
+}
+
 function servicePriceLabel(item: BookingService) {
   if (item.priceLabel) return item.priceLabel;
   if (item.price == null) return "Sur devis";
@@ -105,46 +107,66 @@ function quotedPriceLabel(item: BookingService, place: "salon" | "domicile") {
   return formatFcfa(bookingAmount(item.price ?? 0, place, item.id));
 }
 
-function StepsBar({ step, onQuote }: { step: number; onQuote: boolean }) {
-  const labels = onQuote ? STEP_LABELS_QUOTE : STEP_LABELS_PAY;
-  return (
-    <div
-      className="flex items-start"
-      role="progressbar"
-      aria-valuemin={1}
-      aria-valuemax={3}
-      aria-valuenow={step + 1}
-      aria-label="Étapes de réservation"
-    >
-      {labels.map((label, i) => (
-        <Fragment key={label}>
-          {i > 0 ? (
-            <div className={`mx-2 mt-3 h-px min-w-4 flex-1 ${i <= step ? "bg-[#e0b12c]" : "bg-black/10"}`} />
-          ) : null}
-          <div className="flex w-16 shrink-0 flex-col items-center sm:w-20">
-            <span
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${
-                i <= step ? "bg-[#e0b12c] text-black" : "bg-gray-900 text-gray-500 ring-1 ring-black/10"
-              }`}
-            >
-              {i + 1}
-            </span>
-            <span className={`mt-1 text-[11px] ${i <= step ? "text-black" : "text-gray-500"}`}>{label}</span>
-          </div>
-        </Fragment>
-      ))}
-    </div>
-  );
+function hourLabel(slot: DaySlot) {
+  if (slot.label) return slot.label;
+  const [h, m] = slot.time.split(":");
+  if (!h) return slot.time;
+  if (!m || m === "00") return `${Number(h)}h`;
+  return `${Number(h)}h${m}`;
+}
+
+function salonHours(day: Date, isToday: boolean) {
+  const sun = day.getDay() === 0;
+  const first = Math.max(sun ? 12 : 10, isToday ? new Date().getHours() + 1 : 0);
+  const last = sun ? 20 : 21;
+  const hours: string[] = [];
+  for (let h = first; h < last; h += 1) hours.push(`${h}h`);
+  return hours;
+}
+
+function timeFromLabel(label: string, slots: DaySlot[]) {
+  const hour = Number.parseInt(label, 10);
+  if (!Number.isFinite(hour)) return "";
+  const hh = String(hour).padStart(2, "0");
+  const exact = slots.find((slot) => slot.time === `${hh}:00`);
+  if (exact) return exact.time;
+  const sameHour = slots.find((slot) => slot.time.startsWith(`${hh}:`) && slot.available !== false);
+  if (sameHour) return sameHour.time;
+  return `${hh}:00`;
+}
+
+function chip(on: boolean): CSSProperties {
+  return {
+    background: on ? "#0B0B0B" : "transparent",
+    color: on ? "#FFFFFF" : "#0B0B0B",
+    border: `1px solid ${on ? "#D6AB2B" : "#D9D9D9"}`,
+    fontFamily: "inherit",
+  };
+}
+
+function fallbackServices(): BookingService[] {
+  return fallbackCatalog.map((s) => {
+    const quoted = /sur devis/i.test(s.price);
+    return {
+      id: s.id,
+      name: s.name,
+      duration: s.duration,
+      price: quoted ? null : parseFcfa(s.price),
+      priceLabel: quoted ? "Sur devis" : /à partir|dès/i.test(s.price) ? s.price.replace(/à partir de/i, "Dès") : null,
+      image: s.id === "domicile" ? people.domicile : s.image,
+    };
+  });
+}
+
+function withImage(item: BookingService): BookingService {
+  if (item.image) return item;
+  const fb = fallbackCatalog.find((s) => s.id === item.id);
+  return { ...item, image: fb?.image || people.cut };
 }
 
 export default function BookingForm({ initialServiceId }: { initialServiceId?: string }) {
-  const [step, setStep] = useState(0);
   const [today, setToday] = useState<Date | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const [cursor, setCursor] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  });
   const [selected, setSelected] = useState<Date | null>(null);
   const [time, setTime] = useState("");
   const [timeLabel, setTimeLabel] = useState("");
@@ -162,9 +184,8 @@ export default function BookingForm({ initialServiceId }: { initialServiceId?: s
   const [address, setAddress] = useState("");
   const [slots, setSlots] = useState<DaySlot[]>([]);
   const [dayClosed, setDayClosed] = useState("");
-  const [slotsLoading, setSlotsLoading] = useState(false);
-  const [services, setServices] = useState<BookingService[]>([]);
-  const [serviceId, setServiceId] = useState("");
+  const [services, setServices] = useState<BookingService[]>(fallbackServices);
+  const [serviceId, setServiceId] = useState(initialServiceId || "");
   const [hours, setHours] = useState<ScheduleHour[]>([]);
   const [closedDates, setClosedDates] = useState<string[]>([]);
   const router = useRouter();
@@ -184,7 +205,7 @@ export default function BookingForm({ initialServiceId }: { initialServiceId?: s
 
     const stored = takeBookingService();
     const fromUrl = new URLSearchParams(window.location.search).get("service") || "";
-    const picked = stored || fromUrl || "";
+    const picked = stored || fromUrl || initialServiceId || "";
     if (picked) applyService(picked);
     if (fromUrl) router.replace("/rendez-vous", { scroll: false });
 
@@ -201,19 +222,19 @@ export default function BookingForm({ initialServiceId }: { initialServiceId?: s
       window.removeEventListener(BOOKING_RESET_EVENT, onReset);
       window.removeEventListener(BOOKING_SERVICE_EVENT, onPicked);
     };
-  }, [router]);
+  }, [router, initialServiceId]);
 
   useEffect(() => {
-    fetch("/api/catalog/services", { cache: "no-store" })
+    fetch("/api/catalog/services", { cache: "no-store", signal: AbortSignal.timeout(4000) })
       .then((res) => res.json())
       .then((json: BookingService[] | { error?: string }) => {
-        if (Array.isArray(json)) setServices(json);
+        if (Array.isArray(json) && json.length) setServices(json.map(withImage));
       })
       .catch(() => undefined);
   }, []);
 
   useEffect(() => {
-    fetch("/api/bookings/schedule", { cache: "no-store" })
+    fetch("/api/bookings/schedule", { cache: "no-store", signal: AbortSignal.timeout(4000) })
       .then((res) => res.json())
       .then((json: { hours?: ScheduleHour[]; closedDates?: string[] }) => {
         if (Array.isArray(json.hours)) setHours(json.hours);
@@ -225,11 +246,10 @@ export default function BookingForm({ initialServiceId }: { initialServiceId?: s
   useEffect(() => {
     const d = startOfDay(new Date());
     setToday(d);
-    setCursor(new Date(d.getFullYear(), d.getMonth(), 1));
   }, []);
 
   useEffect(() => {
-    fetch("/api/compte/session", { cache: "no-store" })
+    fetch("/api/compte/session", { cache: "no-store", signal: AbortSignal.timeout(4000) })
       .then((res) => res.json())
       .then((json: { name?: string; phone?: string; email?: string; membership?: MembershipInfo | null }) => {
         if (json.name || json.phone) {
@@ -252,13 +272,14 @@ export default function BookingForm({ initialServiceId }: { initialServiceId?: s
     if (!selected || !serviceId) {
       setSlots([]);
       setDayClosed("");
-      setSlotsLoading(false);
       return;
     }
     const iso = toIso(selected);
     let cancelled = false;
-    setSlotsLoading(true);
-    fetch(`/api/bookings/slots?date=${iso}&service=${encodeURIComponent(serviceId)}`, { cache: "no-store" })
+    fetch(`/api/bookings/slots?date=${iso}&service=${encodeURIComponent(serviceId)}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    })
       .then((res) => res.json())
       .then((json: { closed?: boolean; reason?: string; slots?: DaySlot[]; error?: string } | DaySlot[]) => {
         if (cancelled) return;
@@ -280,27 +301,11 @@ export default function BookingForm({ initialServiceId }: { initialServiceId?: s
           setDayClosed("");
           setSlots([]);
         }
-      })
-      .finally(() => {
-        if (!cancelled) setSlotsLoading(false);
       });
     return () => {
       cancelled = true;
     };
   }, [selected, serviceId]);
-
-  const cells = useMemo(() => {
-    const year = cursor.getFullYear();
-    const month = cursor.getMonth();
-    const first = new Date(year, month, 1);
-    const lead = (first.getDay() + 6) % 7;
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const grid: (Date | null)[] = [];
-    for (let i = 0; i < lead; i += 1) grid.push(null);
-    for (let d = 1; d <= daysInMonth; d += 1) grid.push(new Date(year, month, d));
-    while (grid.length % 7 !== 0) grid.push(null);
-    return grid;
-  }, [cursor]);
 
   function isClosedDay(day: Date) {
     const iso = toIso(day);
@@ -309,18 +314,41 @@ export default function BookingForm({ initialServiceId }: { initialServiceId?: s
     return hour?.closed === true;
   }
 
+  const week = useMemo(() => {
+    if (!today) return [];
+    const now = new Date();
+    const from = now.getHours() >= (now.getDay() === 0 ? 19 : 20) ? 1 : 0;
+    const out: { date: Date; d: string; n: number; m: string }[] = [];
+    for (let i = from; i < from + 7; i += 1) {
+      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+      const weekday = date.toLocaleDateString("fr-FR", { weekday: "short" });
+      out.push({
+        date,
+        d: i === 0 ? "Auj." : weekday,
+        n: date.getDate(),
+        m: date.toLocaleDateString("fr-FR", { month: "short" }),
+      });
+    }
+    return out;
+  }, [today]);
+
+  useEffect(() => {
+    if (serviceId || !services.length) return;
+    setServiceId(services[0].id);
+    setPlace(services[0].id === "domicile" ? "domicile" : "salon");
+  }, [services, serviceId]);
+
+  useEffect(() => {
+    if (selected || !week.length) return;
+    const first = week.find((d) => !isClosedDay(d.date));
+    if (first) setSelected(first.date);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [week]);
+
   function showMessage(message: string) {
     setError(message);
     requestAnimationFrame(() => {
       box.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-  }
-
-  function goTo(next: number) {
-    setError("");
-    setStep(next);
-    requestAnimationFrame(() => {
-      box.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
 
@@ -342,6 +370,7 @@ export default function BookingForm({ initialServiceId }: { initialServiceId?: s
       service: `${service.name} · ${useMembership && membership && membership.visitsLeft > 0 ? `Inclus · ${membership.planName}` : quotedPriceLabel(service, place)}`,
       dateLabel: dateLabel(selected),
       time: timeLabel || time,
+      when: whenLabel(selected, timeLabel || time),
       place,
       address: address.trim(),
     };
@@ -409,12 +438,9 @@ export default function BookingForm({ initialServiceId }: { initialServiceId?: s
   function reset() {
     setDone(null);
     setPaidOk(false);
-    setStep(0);
     setSelected(null);
     setTime("");
     setTimeLabel("");
-    setServiceId("");
-    setPlace("salon");
     setError("");
     setAddress("");
     if (membership && membership.visitsLeft > 0) {
@@ -426,69 +452,92 @@ export default function BookingForm({ initialServiceId }: { initialServiceId?: s
     }
   }
 
-  return (
-    <div ref={box} className="scroll-mt-28 rounded-2xl bg-gray-950 p-6 stroke-gradient [--stroke-opacity:0.2] sm:p-8">
-      {done ? (
-        <div className="flex flex-col items-start gap-5">
-          {paidOk || !done.pendingId ? <CheckCircle size={42} weight="fill" className="text-[#e0b12c]" /> : null}
-          <div>
-            <p className="font-bebas text-4xl text-black">
-              {paidOk || done.usedMembership
-                ? "Rendez-vous pris"
-                : done.pendingId
-                  ? "Payer pour confirmer"
-                  : /sur devis/i.test(done.service)
-                    ? "Demande enregistrée"
-                    : done.loginRequired
-                    ? "Connecte-toi pour confirmer"
-                    : "Rendez-vous demandé"}
-            </p>
-            <p className="mt-2 text-sm text-gray-400">
-              {paidOk || done.usedMembership
-                ? `Merci ${done.name}. Ton rendez-vous du ${done.dateLabel} à ${done.time} est bien confirmé${done.usedMembership ? ", inclus dans ton abonnement" : ""}. On t’attend au salon.`
-                : done.pendingId
-                  ? `Merci ${done.name}. Dès que le paiement Wave, Orange Money ou Free Money est validé, ton rendez-vous est confirmé automatiquement.`
-                  : /sur devis/i.test(done.service)
-                    ? `Merci ${done.name}. Le tarif se confirme au salon, sans paiement en ligne. Un e-mail part vers ${done.email || done.phone}.`
-                  : done.loginRequired
-                    ? `Merci ${done.name}. Ton rendez-vous est enregistré. Connecte-toi pour le confirmer.`
-                    : `Merci ${done.name}. Un e-mail de confirmation part au ${done.email || done.phone}.`}
-            </p>
+  const hourChoices = useMemo(() => {
+    if (!selected) return [];
+    return salonHours(selected, today ? sameDay(selected, today) : false);
+  }, [selected, today]);
+
+  useEffect(() => {
+    if (!hourChoices.length) {
+      setTime("");
+      setTimeLabel("");
+      return;
+    }
+    setTimeLabel((current) =>
+      current && hourChoices.includes(current) ? current : hourChoices[Math.min(4, hourChoices.length - 1)],
+    );
+  }, [hourChoices]);
+
+  useEffect(() => {
+    if (!timeLabel) return;
+    setTime(timeFromLabel(timeLabel, slots));
+  }, [timeLabel, slots]);
+
+  const recapWhen = selected ? whenLabel(selected, timeLabel || (time ? hourLabel({ time }) : "")) : "—";
+  const recapWhere = place === "domicile" ? "À domicile, Dakar" : "Salon Nord Foire";
+  const recapPrice = service
+    ? useMembership && membership && membership.visitsLeft > 0
+      ? `Inclus · ${membership.planName}`
+      : quotedPriceLabel(service, place)
+    : "—";
+  const recapImage = service?.image || people.cut;
+  const needContact = !name.trim() || !phone.trim() || (place === "domicile" && !address.trim());
+
+  const fieldStyle: CSSProperties = {
+    minHeight: 52,
+    borderRadius: 22,
+    border: "1px solid #D9D9D9",
+    background: "transparent",
+    padding: "0 18px",
+    fontSize: 16,
+    color: "#0B0B0B",
+    outline: "none",
+    fontFamily: "inherit",
+  };
+
+  if (done) {
+    const reserved = paidOk || done.usedMembership || (!done.pendingId && !done.loginRequired);
+    return (
+      <div ref={box} className="scroll-mt-28">
+        <div
+          className="box-border"
+          style={{ borderRadius: 34, padding: "clamp(28px, 5vw, 72px)", background: "#0B0B0B", color: "#FFFFFF" }}
+        >
+          <div className="flex flex-wrap items-center" style={{ gap: 24 }}>
+            <span className="inline-flex rounded-full bg-white p-4 text-[#0B0B0B]">
+              <svg aria-hidden width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 12.5l5.5 5.5L20 6.5" />
+              </svg>
+            </span>
+            <div className="min-w-0 flex-[1_1_320px]">
+              <h2
+                className="mn-display m-0 text-balance leading-none text-white"
+                style={{ fontSize: "clamp(30px, 2.65vw, 38px)" }}
+              >
+                {reserved ? "C’est réservé." : done.pendingId ? "Payer pour confirmer." : "Demande enregistrée."}
+              </h2>
+              <p className="mb-0 mt-[10px] text-[17px] leading-[27px] text-white">
+                {done.service.split(" · ")[0]}, {done.when}. {done.place === "domicile" ? "À domicile, Dakar" : "Salon Nord Foire"}.
+              </p>
+            </div>
+            <div className="flex flex-wrap" style={{ gap: 12 }}>
+              <Link
+                href="/compte/rendez-vous"
+                className="inline-flex min-h-[52px] items-center justify-center rounded-[22px] bg-white px-[26px] text-[16px] font-medium text-[#0B0B0B] transition-[filter] hover:brightness-110"
+              >
+                Voir mes rendez-vous
+              </Link>
+              <button
+                type="button"
+                onClick={reset}
+                className="inline-flex min-h-[52px] cursor-pointer items-center justify-center rounded-[22px] border border-white bg-transparent px-[26px] text-[16px] font-medium text-white transition-[filter] hover:brightness-110"
+              >
+                Nouveau rendez-vous
+              </button>
+            </div>
           </div>
-          <ul className="w-full space-y-3 border-y border-black/10 py-5 text-sm text-black">
-            <li className="flex justify-between gap-4">
-              <span className="text-gray-500">Quand</span>
-              <span className="text-right capitalize">
-                {done.dateLabel} · {done.time}
-              </span>
-            </li>
-            <li className="flex justify-between gap-4">
-              <span className="text-gray-500">Prestation</span>
-              <span className="text-right">{done.service}</span>
-            </li>
-            <li className="flex justify-between gap-4">
-              <span className="text-gray-500">Lieu</span>
-              <span className="text-right">
-                {done.place === "domicile" ? `À domicile · ${done.address}` : "Au salon, Nord Foire"}
-              </span>
-            </li>
-            {typeof done.amount === "number" && done.amount > 0 ? (
-              <li className="flex justify-between gap-4">
-                <span className="text-gray-500">Montant</span>
-                <span className="text-right">{formatFcfa(done.amount)}</span>
-              </li>
-            ) : null}
-            {done.usedMembership && typeof done.visitsLeft === "number" && typeof done.visitsTotal === "number" ? (
-              <li className="flex justify-between gap-4">
-                <span className="text-gray-500">Forfait</span>
-                <span className="text-right">
-                  {done.visitsLeft} / {done.visitsTotal} visite{done.visitsTotal > 1 ? "s" : ""} restante{done.visitsLeft > 1 ? "s" : ""}
-                </span>
-              </li>
-            ) : null}
-          </ul>
           {done.pendingId && (done.amount || 0) > 0 ? (
-            <div className="w-full">
+            <div className="mt-8">
               <SoftPay
                 pendingId={done.pendingId}
                 amount={done.amount || 0}
@@ -502,7 +551,7 @@ export default function BookingForm({ initialServiceId }: { initialServiceId?: s
               />
             </div>
           ) : done.invoiceId && (done.amount || 0) > 0 ? (
-            <div className="w-full">
+            <div className="mt-8">
               <SoftPay
                 invoiceId={done.invoiceId}
                 amount={done.amount || 0}
@@ -516,398 +565,186 @@ export default function BookingForm({ initialServiceId }: { initialServiceId?: s
               />
             </div>
           ) : null}
-          <button type="button" onClick={reset} className="btn-black h-12 w-full cursor-pointer rounded-lg text-sm font-medium">
-            Prendre un autre rendez-vous
-          </button>
         </div>
-      ) : (
-        <form noValidate onSubmit={onSubmit} className="flex flex-col gap-7">
-          <StepsBar step={step} onQuote={onQuote} />
+      </div>
+    );
+  }
 
-          {step === 0 ? (
-            <>
-              {service && !onQuote ? (
-                <div>
-                  <p className="text-sm font-medium text-black">Paiement du rendez-vous</p>
-                  <div className={`mt-3 grid gap-2 ${membership ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2"}`}>
-                    {membership ? (
-                      <button
-                        type="button"
-                        disabled={membership.visitsLeft <= 0}
-                        onClick={() => {
-                          if (membership.visitsLeft <= 0) return;
-                          setUseMembership(true);
-                          setPayNow(false);
-                        }}
-                        className={`rounded-xl px-4 py-3 text-left transition-colors ${
-                          membership.visitsLeft <= 0
-                            ? "cursor-not-allowed bg-gray-900 text-gray-600 opacity-50 ring-1 ring-black/10"
-                            : useMembership
-                              ? "btn-gold cursor-pointer"
-                              : "cursor-pointer bg-gray-900 text-gray-600 ring-1 ring-black/10 hover:bg-gray-200"
-                        }`}
-                      >
-                        <span className="block text-sm font-medium">Mon abonnement</span>
-                        <span className={`mt-0.5 block text-xs ${useMembership && membership.visitsLeft > 0 ? "text-black/70" : "text-gray-500"}`}>
-                          {membership.visitsLeft > 0
-                            ? `${membership.planName} · ${membership.visitsLeft} / ${membership.visitsTotal} visite${membership.visitsTotal > 1 ? "s" : ""}`
-                            : `${membership.planName} · plus de visites`}
-                        </span>
-                      </button>
-                    ) : null}
-                    {(
-                      [
-                        { id: "now", label: "Payer maintenant", hint: "Wave · Orange · Free" },
-                        { id: "salon", label: "Payer au salon", hint: "Espèces ou Mobile Money" },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => {
-                          setUseMembership(false);
-                          setPayNow(opt.id === "now");
-                        }}
-                        className={`cursor-pointer rounded-xl px-4 py-3 text-left transition-colors ${
-                          !useMembership && (opt.id === "now") === payNow ? "btn-black" : "bg-gray-900 text-gray-600 ring-1 ring-black/10 hover:bg-gray-200"
-                        }`}
-                      >
-                        <span className="block text-sm font-medium">{opt.label}</span>
-                        <span className={`mt-0.5 block text-xs ${!useMembership && (opt.id === "now") === payNow ? "text-white/70" : "text-gray-500"}`}>
-                          {opt.hint}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-
-              <div>
-                <p className="text-sm font-medium text-black">Lieu</p>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      { id: "salon", label: "Au salon", hint: "Nord Foire" },
-                      { id: "domicile", label: "À domicile", hint: useMembership && membership && membership.visitsLeft > 0 ? "Inclus" : "+ 2 000 F" },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setPlace(opt.id)}
-                      className={`cursor-pointer rounded-xl px-4 py-3 text-left transition-colors ${
-                        place === opt.id ? "btn-black" : "bg-gray-900 text-gray-600 ring-1 ring-black/10 hover:bg-gray-200"
-                      }`}
-                    >
-                      <span className="block text-sm font-medium">{opt.label}</span>
-                      <span className={`mt-0.5 block text-xs ${place === opt.id ? "text-white/70" : "text-gray-500"}`}>
-                        {opt.hint}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <label className="flex flex-col gap-2 text-sm text-black">
-                Prestation *
-                <div className="flex items-center gap-3">
-                  <select
-                    name="service"
-                    required
-                    value={serviceId}
-                    onChange={(e) => {
-                      setServiceId(e.target.value);
-                      setTime("");
-                      setTimeLabel("");
+  return (
+    <form ref={box} noValidate onSubmit={onSubmit} className="scroll-mt-28">
+      <div className="flex flex-wrap items-start" style={{ gap: "clamp(32px, 4vw, 64px)" }}>
+        <div className="flex min-w-0 flex-[999_1_560px] flex-col" style={{ gap: 48 }}>
+          <div className="flex flex-col" style={{ gap: 18 }}>
+            <h2 className="m-0 text-[24px] font-semibold leading-8">La prestation</h2>
+            <div
+              className="grid"
+              style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(225px, 100%), 1fr))", gap: 10 }}
+            >
+              {services.map((item) => {
+                const on = item.id === serviceId;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      setServiceId(item.id);
+                      setPlace(item.id === "domicile" ? "domicile" : "salon");
                       setError("");
                     }}
-                    className="h-12 min-w-0 flex-1 rounded-lg bg-gray-900 px-4 text-black outline-none ring-1 ring-black/10 focus:ring-[#e0b12c]/50"
+                    className="flex min-h-[52px] cursor-pointer items-center text-left text-[16px]"
+                    style={{ ...chip(on), borderRadius: 22, padding: "8px 14px 8px 8px", gap: 12 }}
                   >
-                    <option value="" disabled>
-                      Choisir
-                    </option>
-                    {services.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} · {s.duration}
-                      </option>
-                    ))}
-                  </select>
-                  {service ? (
-                    <span className="shrink-0 font-medium text-black">{quotedPriceLabel(service, place)}</span>
-                  ) : null}
-                </div>
-                {place === "domicile" && service && service.id !== "domicile" && !onQuote ? (
-                  <span className="text-xs text-gray-500">Dont {formatFcfa(DOMICILE_FEE)} de déplacement.</span>
-                ) : null}
-              </label>
-
-              {error ? (
-                <p role="alert" className="rounded-lg bg-red-500/15 px-4 py-3 text-sm text-red-300">
-                  {error}
-                </p>
-              ) : null}
-
-              <button
-                type="button"
-                disabled={!serviceId}
-                onClick={() => goTo(1)}
-                className="btn-gold h-12 cursor-pointer rounded-lg text-sm font-medium active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Choisir un créneau
-              </button>
-            </>
-          ) : null}
-
-          {step === 1 ? (
-            <>
-              {service ? (
-                <div className="flex items-center justify-between gap-4 rounded-xl bg-gray-900 px-4 py-3 ring-1 ring-black/10">
-                  <p className="font-medium text-black">{service.name}</p>
-                  <p className="shrink-0 font-medium text-black">{quotedPriceLabel(service, place)}</p>
-                </div>
-              ) : null}
-
-              <div>
-                <div className="flex items-center justify-between">
-                  <p className="font-bebas text-2xl text-black">
-                    {MONTHS[cursor.getMonth()]} {cursor.getFullYear()}
-                  </p>
-                  <div className="flex gap-1">
-                    <button
-                      type="button"
-                      aria-label="Mois précédent"
-                      onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
-                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-gray-900 text-black hover:bg-gray-200"
-                    >
-                      <CaretLeft size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Mois suivant"
-                      onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
-                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-gray-900 text-black hover:bg-gray-200"
-                    >
-                      <CaretRight size={16} />
-                    </button>
-                  </div>
-                </div>
-                <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] text-gray-500">
-                  {WEEKDAYS.map((d) => (
-                    <span key={d} className="py-1">
-                      {d}
+                    <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[14px] bg-[#1A1A1A]">
+                      <CatalogImage src={item.image || people.cut} alt="" sizes="56px" className="object-cover" />
                     </span>
-                  ))}
-                </div>
-                <div className="grid grid-cols-7 gap-1">
-                  {cells.map((day, i) => {
-                    if (!day) return <span key={`e-${i}`} />;
-                    const past = today ? startOfDay(day) < today : false;
-                    const closed = isClosedDay(day);
-                    const disabled = past || closed;
-                    const active = selected ? sameDay(day, selected) : false;
-                    return (
-                      <button
-                        key={`${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`}
-                        type="button"
-                        disabled={disabled}
-                        title={closed && !past ? "Fermé" : undefined}
-                        onClick={() => {
-                          setSelected(day);
-                          setTime("");
-                          setTimeLabel("");
-                          setError("");
-                          if (serviceId) setSlotsLoading(true);
-                        }}
-                        className={`h-10 cursor-pointer rounded-lg text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:font-normal disabled:text-gray-300 ${
-                          active ? "btn-black" : "text-black hover:bg-black/5 disabled:hover:bg-transparent"
-                        }`}
-                      >
-                        {day.getDate()}
-                      </button>
-                    );
-                  })}
-                </div>
-                {selected ? (
-                  <p className="mt-3 text-sm capitalize text-gray-400">{dateLabel(selected)}</p>
-                ) : (
-                  <p className="mt-3 text-sm text-gray-500">Choisissez un jour.</p>
-                )}
+                    <span className="min-w-0 flex-1 font-medium">
+                      {item.name}
+                      <span className="block text-[13px] font-normal">
+                        {quotedPriceLabel(item, item.id === "domicile" ? "domicile" : "salon")}, {item.duration}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col" style={{ gap: 18 }}>
+            <h2 className="m-0 text-[24px] font-semibold leading-8">Le jour</h2>
+            <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(84px, 1fr))", gap: 10 }}>
+              {week.map((day) => {
+                const on = selected ? sameDay(day.date, selected) : false;
+                const closed = isClosedDay(day.date);
+                return (
+                  <button
+                    key={toIso(day.date)}
+                    type="button"
+                    disabled={closed}
+                    aria-pressed={on}
+                    title={closed ? "Fermé" : undefined}
+                    onClick={() => {
+                      setSelected(day.date);
+                      setError("");
+                    }}
+                    className="flex min-h-[52px] cursor-pointer flex-col items-center text-[14px] disabled:cursor-not-allowed disabled:opacity-40"
+                    style={{ ...chip(on), borderRadius: 22, padding: "12px 4px", gap: 2 }}
+                  >
+                    <span>{day.d}</span>
+                    <span className="mn-display leading-[1.1]" style={{ fontSize: 26 }}>
+                      {day.n}
+                    </span>
+                    <span>{day.m}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col" style={{ gap: 18 }}>
+            <h2 className="m-0 text-[24px] font-semibold leading-8">L’heure</h2>
+            {dayClosed ? (
+              <p className="m-0 text-[16px] leading-[26px] text-[#565656]">Fermé ce jour-là.</p>
+            ) : (
+              <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(96px, 1fr))", gap: 10 }}>
+                {hourChoices.map((label) => {
+                  const on = timeLabel === label;
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => {
+                        setTimeLabel(label);
+                        setTime(timeFromLabel(label, slots));
+                        setError("");
+                      }}
+                      className="min-h-[52px] cursor-pointer text-[16px] font-medium"
+                      style={{ ...chip(on), borderRadius: 22, padding: "0 8px", fontFamily: "inherit" }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
+            )}
+          </div>
 
-              {selected ? (
-                <div>
-                  <p className="text-sm font-medium text-black">Plage horaire *</p>
-                  {!serviceId ? (
-                    <p className="mt-3 text-sm text-gray-500">Choisissez d’abord une prestation : les plages tiennent compte de sa durée.</p>
-                  ) : slotsLoading ? (
-                    <p className="mt-3 text-sm text-gray-500">Chargement des plages…</p>
-                  ) : dayClosed ? (
-                    <p className="mt-3 text-sm text-gray-500">Fermé ce jour-là{dayClosed !== "Fermé" ? ` · ${dayClosed}` : ""}.</p>
-                  ) : slots.length === 0 ? (
-                    <p className="mt-3 text-sm text-gray-500">Plus de plage ce jour-là pour cette prestation. Choisissez une autre date.</p>
-                  ) : (
-                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      {slots.map((slot) => (
-                        <button
-                          key={slot.time}
-                          type="button"
-                          onClick={() => {
-                            setTime(slot.time);
-                            setTimeLabel(slot.label || slot.time);
-                            setError("");
-                          }}
-                          className={`h-10 cursor-pointer rounded-lg px-2 text-sm font-medium transition-colors ${
-                            time === slot.time ? "btn-black" : "bg-gray-900 text-gray-600 ring-1 ring-black/10 hover:bg-gray-200"
-                          }`}
-                        >
-                          {slot.label || slot.time}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : null}
-
-              {error ? (
-                <p role="alert" className="rounded-lg bg-red-500/15 px-4 py-3 text-sm text-red-300">
-                  {error}
-                </p>
-              ) : null}
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => goTo(0)}
-                  className="btn-black h-12 cursor-pointer rounded-lg text-sm font-medium"
-                >
-                  Retour
-                </button>
-                <button
-                  type="button"
-                  disabled={!selected || !time}
-                  onClick={() => goTo(2)}
-                  className="btn-gold h-12 cursor-pointer rounded-lg text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Coordonnées
-                </button>
-              </div>
-            </>
-          ) : null}
-
-          {step === 2 ? (
-            <>
-              {service && selected ? (
-                <div className="rounded-xl bg-gray-900 px-4 py-3 ring-1 ring-black/10">
-                  <p className="font-medium text-black">{service.name}</p>
-                  <p className="mt-1 text-sm capitalize text-gray-500">
-                    {dateLabel(selected)} · {timeLabel || time} · {place === "domicile" ? "À domicile" : "Salon"}
-                  </p>
-                  <p className="mt-2 font-medium text-black">
-                    {useMembership && membership ? `Inclus · ${membership.planName}` : quotedPriceLabel(service, place)}
-                  </p>
-                  {useMembership && membership ? (
-                    <p className="mt-1 text-xs text-gray-500">
-                      1 visite déduite · {membership.visitsLeft} / {membership.visitsTotal} restante{membership.visitsLeft > 1 ? "s" : ""}
-                    </p>
-                  ) : onQuote ? (
-                    <p className="mt-1 text-xs text-gray-500">Pas de paiement en ligne. Tarif confirmé au salon.</p>
-                  ) : place === "domicile" && service.id !== "domicile" ? (
-                    <p className="mt-1 text-xs text-gray-500">Dont {formatFcfa(DOMICILE_FEE)} de déplacement</p>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {phone ? null : (
-                <p className="text-sm text-gray-500">
-                  Si tu n’as pas encore de compte, on le crée. Tu te connecteras ensuite pour confirmer le rendez-vous.
-                </p>
-              )}
-              <label className="flex flex-col gap-2 text-sm font-medium text-black">
-                Nom complet *
-                <input
-                  name="name"
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="h-12 rounded-lg bg-gray-900 px-4 font-normal text-black outline-none ring-1 ring-black/10 focus:ring-[#e0b12c]/50"
-                />
-              </label>
-              <label className="flex flex-col gap-2 text-sm font-medium text-black">
-                Téléphone *
-                <input
-                  name="phone"
-                  type="tel"
-                  autoComplete="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="h-12 rounded-lg bg-gray-900 px-4 font-normal text-black outline-none ring-1 ring-black/10 focus:ring-[#e0b12c]/50"
-                />
-              </label>
-              <label className="flex flex-col gap-2 text-sm font-medium text-black">
-                Email
-                <input
-                  name="email"
-                  type="text"
-                  inputMode="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="h-12 rounded-lg bg-gray-900 px-4 font-normal text-black outline-none ring-1 ring-black/10 focus:ring-[#e0b12c]/50"
-                />
-                <span className="text-xs font-normal text-gray-500">Pour le compte client et la confirmation par mail.</span>
-              </label>
-              {place === "domicile" ? (
-                <label className="flex flex-col gap-2 text-sm font-medium text-black">
-                  Adresse / quartier *
+          {needContact ? (
+            <div className="flex flex-col" style={{ gap: 18 }}>
+              <h2 className="m-0 text-[24px] font-semibold leading-8">Vos coordonnées</h2>
+              <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(225px, 100%), 1fr))", gap: 10 }}>
+                <input style={fieldStyle} name="name" autoComplete="name" placeholder="Nom complet" value={name} onChange={(e) => setName(e.target.value)} />
+                <input style={fieldStyle} name="phone" type="tel" autoComplete="tel" placeholder="Téléphone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <input style={fieldStyle} name="email" inputMode="email" autoComplete="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                {place === "domicile" ? (
                   <input
+                    style={fieldStyle}
                     name="address"
+                    placeholder="Adresse / quartier"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Ex. Nord Foire, près du service d'hygiène"
-                    className="h-12 rounded-lg bg-gray-900 px-4 font-normal text-black outline-none ring-1 ring-black/10 placeholder:text-gray-500 focus:ring-[#e0b12c]/50"
                   />
-                </label>
-              ) : null}
-
-              {error ? (
-                <p role="alert" className="rounded-lg bg-red-500/15 px-4 py-3 text-sm text-red-300">
-                  {error}
-                </p>
-              ) : null}
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => goTo(1)}
-                  className="btn-black h-12 cursor-pointer rounded-lg text-sm font-medium"
-                >
-                  Retour
-                </button>
-                <button
-                  type="submit"
-                  disabled={sending}
-                  className="btn-gold h-12 cursor-pointer rounded-lg text-sm font-medium active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
-                >
-                  {sending
-                    ? useMembership || onQuote || !payNow
-                      ? "Envoi…"
-                      : "Préparation du paiement…"
-                    : useMembership
-                      ? "Réserver avec mon abonnement"
-                      : onQuote
-                        ? "Demander le rendez-vous"
-                        : payNow
-                          ? "Réserver et payer"
-                          : "Confirmer"}
-                </button>
+                ) : null}
               </div>
-              <p className="text-xs text-gray-500">
-                Salon : lun–sam 10h–21h, dim 12h–20h. À domicile : déplacement 2 000 F, Dakar uniquement.
-              </p>
-            </>
+            </div>
           ) : null}
-        </form>
-      )}
-    </div>
+        </div>
+
+        <aside
+          className="box-border min-w-0 max-w-[440px] flex-[1_1_340px] overflow-hidden"
+          style={{ borderRadius: 34, background: "#0B0B0B", color: "#FFFFFF" }}
+        >
+          <div className="relative block h-[240px] w-full bg-[#1A1A1A]">
+            <CatalogImage src={recapImage} alt={service?.name || ""} sizes="440px" className="object-cover" />
+          </div>
+          <div className="flex flex-col" style={{ padding: 28, gap: 20 }}>
+            <h2 className="mn-display m-0 leading-[1.1]" style={{ fontSize: 32 }}>
+              {service?.name || "Prestation"}
+            </h2>
+            <div>
+              {(
+                [
+                  ["Quand", recapWhen],
+                  ["Durée", service?.duration || "—"],
+                  ["Où", recapWhere],
+                  ["Tarif", recapPrice],
+                ] as const
+              ).map(([k, v]) => (
+                <div
+                  key={k}
+                  className="flex justify-between text-[16px]"
+                  style={{ gap: 20, padding: "14px 0", borderBottom: "1px solid #2F2F2F" }}
+                >
+                  <span style={{ color: "#B5B5B5" }}>{k}</span>
+                  <span className="text-right font-medium">{v}</span>
+                </div>
+              ))}
+            </div>
+
+            {error ? (
+              <p role="alert" className="m-0 text-sm" style={{ color: "#E8B4B4" }}>
+                {error}
+              </p>
+            ) : null}
+
+            <button
+              type="submit"
+              disabled={sending}
+              className="mn-gold-cta inline-flex w-full min-h-[52px] cursor-pointer items-center justify-center text-[16px] font-medium leading-[1.2] disabled:cursor-wait disabled:opacity-70"
+              style={{
+                border: 0,
+                borderRadius: 22,
+                padding: "0 26px",
+                boxShadow: "inset 0 1px 0 rgba(255,246,214,.75)",
+                fontFamily: "inherit",
+              }}
+            >
+              {sending ? "Envoi…" : "Confirmer le rendez-vous"}
+            </button>
+          </div>
+        </aside>
+      </div>
+    </form>
   );
 }

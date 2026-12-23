@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import CatalogImage from "@/components/CatalogImage";
 import PageHero from "@/components/PageHero";
+import PageSheet from "@/components/PageSheet";
 import { DEFAULT_SITE_CONTENT, DEFAULT_SITE_IMAGES, mergeSiteContent } from "@/lib/site-content";
 
 export default function ContactPage() {
@@ -87,16 +88,18 @@ export default function ContactPage() {
   return (
     <main>
       <PageHero
-        title="Contactez-nous"
+        kicker="CONTACT"
+        title="Contactez-nous."
         subtitle="Salon de Nord Foire, Dakar. Réservation, boutique ou abonnement : écrivez-nous."
         image={heroImage}
       />
-      <section className="mx-auto grid max-w-[1100px] grid-cols-1 gap-8 px-6 pb-28 lg:grid-cols-[0.9fr_1.1fr]">
+      <PageSheet>
+      <section className="mx-auto grid max-w-[1100px] grid-cols-1 gap-8 px-6 py-14 sm:px-10 sm:py-20 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="flex flex-col gap-6">
-          <div className="relative min-h-[240px] overflow-hidden rounded-2xl">
+          <div className="relative min-h-[240px] overflow-hidden rounded-[1.5rem]">
             <CatalogImage src={sideImage} alt="Accueil MAC NATION Nord Foire" sizes="50vw" />
           </div>
-          <div className="rounded-2xl bg-black p-6 text-sm text-white/80">
+          <div className="rounded-[1.5rem] bg-black p-6 text-sm text-white/80">
             <p className="text-xs tracking-[0.18em] text-[#e0b12c]">LE SALON</p>
             <p className="mt-3">
               {salon.address}
@@ -111,13 +114,13 @@ export default function ContactPage() {
             ) : null}
           </div>
         </div>
-        <form onSubmit={onSubmit} className="flex flex-col gap-5 rounded-2xl bg-gray-950 p-8 stroke-gradient [--stroke-opacity:0.2]">
+        <form onSubmit={onSubmit} className="flex flex-col gap-5 rounded-[1.6rem] bg-gray-50 p-8 ring-1 ring-black/8">
           <label className="flex flex-col gap-2 text-sm text-gray-800">
             Nom complet *
             <input
               name="name"
               autoComplete="name"
-              className="h-12 rounded-lg bg-gray-900 px-4 text-black outline-none ring-1 ring-black/10 placeholder:text-gray-500 focus:ring-white/30"
+              className="h-12 rounded-full bg-white px-4 text-black outline-none ring-1 ring-black/10 placeholder:text-gray-500 focus:ring-[#e0b12c]/50"
             />
           </label>
           <label className="flex flex-col gap-2 text-sm text-gray-800">
@@ -126,7 +129,7 @@ export default function ContactPage() {
               name="email"
               type="email"
               autoComplete="email"
-              className="h-12 rounded-lg bg-gray-900 px-4 text-black outline-none ring-1 ring-black/10 placeholder:text-gray-500 focus:ring-white/30"
+              className="h-12 rounded-full bg-white px-4 text-black outline-none ring-1 ring-black/10 placeholder:text-gray-500 focus:ring-[#e0b12c]/50"
             />
           </label>
           <label className="flex flex-col gap-2 text-sm text-gray-800">
@@ -135,14 +138,14 @@ export default function ContactPage() {
               name="phone"
               type="tel"
               autoComplete="tel"
-              className="h-12 rounded-lg bg-gray-900 px-4 text-black outline-none ring-1 ring-black/10 placeholder:text-gray-500 focus:ring-white/30"
+              className="h-12 rounded-full bg-white px-4 text-black outline-none ring-1 ring-black/10 placeholder:text-gray-500 focus:ring-[#e0b12c]/50"
             />
           </label>
           <label className="flex flex-col gap-2 text-sm text-gray-800">
             Sujet
             <select
               name="subject"
-              className="h-12 rounded-lg bg-gray-900 px-4 text-black outline-none ring-1 ring-black/10 focus:ring-white/30"
+              className="h-12 rounded-full bg-white px-4 text-black outline-none ring-1 ring-black/10 focus:ring-[#e0b12c]/50"
               defaultValue="reservation"
             >
               <option value="reservation">Réservation</option>
@@ -156,7 +159,7 @@ export default function ContactPage() {
             <textarea
               name="message"
               rows={5}
-              className="rounded-lg bg-gray-900 px-4 py-3 text-black outline-none ring-1 ring-black/10 placeholder:text-gray-500 focus:ring-white/30"
+              className="rounded-[1.25rem] bg-white px-4 py-3 text-black outline-none ring-1 ring-black/10 placeholder:text-gray-500 focus:ring-[#e0b12c]/50"
             />
           </label>
           {error ? <p className="text-sm text-red-400">{error}</p> : null}
@@ -164,13 +167,14 @@ export default function ContactPage() {
           <button
             type="submit"
             disabled={sending}
-            className="btn-gold h-12 cursor-pointer rounded-lg text-sm font-medium transition-all active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
+            className="btn-gold h-12 cursor-pointer rounded-full text-sm font-semibold transition-all active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
           >
             {sending ? "Envoi…" : "Envoyer le message"}
           </button>
           <p className="text-xs text-gray-500">Nous respectons votre vie privée. Vos informations ne seront jamais partagées.</p>
         </form>
       </section>
+      </PageSheet>
     </main>
   );
 }

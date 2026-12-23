@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { detectDeviceAuth, type SocialProvider } from "@/lib/device-auth";
 
 type Config = {
@@ -84,11 +84,13 @@ export default function SocialLogin({
   onBusy,
   onSuccess,
   next = "/compte",
+  variant = "default",
 }: {
   onError: (message: string) => void;
   onBusy: (busy: boolean) => void;
   onSuccess?: () => void;
   next?: string;
+  variant?: "default" | "row";
 }) {
   const [device, setDevice] = useState({
     primary: "google" as SocialProvider,
@@ -160,7 +162,7 @@ export default function SocialLogin({
         window.google.accounts.id.initialize({
           client_id: cfg.google,
           nonce,
-          auto_select: device.primary === "google",
+          auto_select: variant !== "row" && device.primary === "google",
           cancel_on_tap_outside: true,
           context: "signin",
           ux_mode: "popup",
@@ -169,17 +171,19 @@ export default function SocialLogin({
             if (res.credential) void send.current("google", res.credential, nonce);
           },
         });
-        googleBox.current.innerHTML = "";
-        window.google.accounts.id.renderButton(googleBox.current, {
-          theme: "filled_black",
-          size: "large",
-          shape: "rectangular",
-          text: "continue_with",
-          locale: "fr",
-          width: Math.max(280, Math.min(360, googleBox.current.clientWidth || 320)),
-          logo_alignment: "left",
-        });
-        if (device.primary === "google") window.google.accounts.id.prompt();
+        if (variant !== "row") {
+          googleBox.current.innerHTML = "";
+          window.google.accounts.id.renderButton(googleBox.current, {
+            theme: "filled_black",
+            size: "large",
+            shape: "rectangular",
+            text: "continue_with",
+            locale: "fr",
+            width: Math.max(280, Math.min(360, googleBox.current.clientWidth || 320)),
+            logo_alignment: "left",
+          });
+          if (device.primary === "google") window.google.accounts.id.prompt();
+        }
       }
 
       if (cfg.apple) {
@@ -203,7 +207,7 @@ export default function SocialLogin({
     return () => {
       cancelled = true;
     };
-  }, [config, device.primary]);
+  }, [config, device.primary, variant]);
 
   async function startApple() {
     onError("");
@@ -238,6 +242,50 @@ export default function SocialLogin({
   }
 
   const others = device.order.filter((item) => item !== device.primary);
+  const pill: CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    boxSizing: "border-box",
+    minHeight: 50,
+    padding: "0 12px",
+    borderRadius: 22,
+    background: "transparent",
+    color: "var(--ink)",
+    border: "1px solid var(--ink)",
+    fontFamily: "inherit",
+    fontSize: 16,
+    fontWeight: 500,
+    lineHeight: 1.2,
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+  };
+
+  if (variant === "row") {
+    return (
+      <>
+        <div ref={googleBox} className="hidden" />
+        <div className="flex flex-wrap" style={{ gap: 10 }}>
+          <button type="button" className="mn-b" onClick={() => void startApple()} style={{ ...pill, flex: "1 1 216px" }}>
+            <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M16.8 12.7c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9s-2-.9-3.2-.9c-1.7 0-3.2 1-4.1 2.5-1.7 3-.4 7.5 1.3 9.9.8 1.2 1.8 2.5 3.1 2.5 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8 2.2-1.2 3-2.4c.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-3.9zM14.4 5.4c.7-.8 1.1-2 1-3.2-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.5 2.9-1.3z" />
+            </svg>
+            Continuer avec Apple
+          </button>
+          <button type="button" className="mn-b" onClick={googleFallback} style={{ ...pill, flex: "1 1 120px" }}>
+            <svg aria-hidden width="18" height="18" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.5 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-7.9z" />
+              <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .6-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.2V17A11 11 0 0 0 12 23z" />
+              <path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7H2.2a11 11 0 0 0 0 9.9z" />
+              <path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.1A11 11 0 0 0 2.2 7.1l3.6 2.8C6.7 7.3 9.1 5.4 12 5.4z" />
+            </svg>
+            Google
+          </button>
+        </div>
+      </>
+    );
+  }
 
   function button(provider: SocialProvider, primary: boolean) {
     if (provider === "google") {

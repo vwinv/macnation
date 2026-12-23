@@ -42,7 +42,7 @@ export default function AgendaBookingCard({ item, busy, onStatus, onOpenInvoice,
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-lg text-black">
-            <span className="font-medium text-[#e0b12c]">{bookingRange(item)}</span>
+            <span className="font-medium text-black">{bookingRange(item)}</span>
             <span className="mx-2 text-gray-600">·</span>
             {item.name}
           </p>
@@ -75,15 +75,15 @@ export default function AgendaBookingCard({ item, busy, onStatus, onOpenInvoice,
               item.status === "nouveau"
                 ? "bg-[#e0b12c]/15 text-[#e0b12c]"
                 : item.status === "confirme"
-                  ? "bg-emerald-500/15 text-emerald-300"
+                  ? "bg-emerald-500/15 text-emerald-700"
                   : item.status === "annule"
-                    ? "bg-red-500/15 text-red-300"
+                    ? "bg-red-500/15 text-red-600"
                     : "bg-white/10 text-gray-600"
             }`}
           >
             {STATUS_LABEL[item.status]}
           </span>
-          <span className={`text-xs ${item.paymentStatus === "paid" ? "text-emerald-300" : "text-gray-500"}`}>
+          <span className={`text-xs ${item.paymentStatus === "paid" ? "text-emerald-700" : "text-gray-500"}`}>
             {item.paymentStatus === "paid"
               ? "Payé"
               : item.paymentStatus === "pending"
@@ -152,7 +152,7 @@ export default function AgendaBookingCard({ item, busy, onStatus, onOpenInvoice,
               <button type="button" disabled={busy.startsWith(item.id)} onClick={() => onEncaisser(item, "free")} className="h-9 cursor-pointer rounded-lg bg-gray-900 px-3 text-sm text-black ring-1 ring-black/10 hover:bg-gray-200 disabled:opacity-50">
                 Free reçu
               </button>
-              <button type="button" disabled={Boolean(busy)} onClick={() => onPayerMobile(item)} className="btn-gold h-9 cursor-pointer rounded-lg px-3 text-sm font-medium disabled:opacity-50">
+              <button type="button" disabled={Boolean(busy)} onClick={() => onPayerMobile(item)} className="h-9 cursor-pointer rounded-lg bg-gray-900 px-3 text-sm text-black ring-1 ring-black/10 hover:bg-gray-200 disabled:opacity-50">
                 Envoyer un lien de paiement
               </button>
             </div>

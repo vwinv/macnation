@@ -3,18 +3,41 @@ import type { Booking, Invoice } from "@/lib/salon-types";
 import { DEFAULT_SITE_CONTENT, mergeSiteContent } from "@/lib/site-content";
 
 export function apiOrigin() {
-  return (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001").replace(
-    /\/$/,
-    "",
-  );
+  return (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:3001")
+    .replace(/\/$/, "")
+    .replace("://localhost", "://127.0.0.1");
 }
 
-export async function apiFetch(path: string, init: RequestInit = {}) {
-  const cookie = (await cookies()).toString();
+async function cookieHeader() {
+  try {
+    const store = await Promise.race([
+      cookies(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 200)),
+    ]);
+    return store?.toString() ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export async function apiFetch(path: string, init: RequestInit = {}, opts?: { auth?: boolean }) {
   const url = `${apiOrigin()}${path.startsWith("/") ? path : `/${path}`}`;
   const headers = new Headers(init.headers);
-  if (cookie && !headers.has("cookie")) headers.set("cookie", cookie);
-  return fetch(url, { ...init, headers, cache: "no-store" });
+  if (opts?.auth !== false && !headers.has("cookie")) {
+    const cookie = await cookieHeader();
+    if (cookie) headers.set("cookie", cookie);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  if (init.signal) {
+    if (init.signal.aborted) controller.abort();
+    else init.signal.addEventListener("abort", () => controller.abort(), { once: true });
+  }
+  try {
+    return await fetch(url, { ...init, headers, cache: "no-store", signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export type CatalogService = {
@@ -29,18 +52,26 @@ export type CatalogService = {
 };
 
 export async function getCatalogServices(): Promise<CatalogService[]> {
-  const res = await apiFetch("/api/catalog/services");
-  if (!res.ok) return [];
-  const json = (await res.json().catch(() => null)) as unknown;
-  return Array.isArray(json) ? json : [];
+  try {
+    const res = await apiFetch("/api/catalog/services", {}, { auth: false });
+    if (!res.ok) return [];
+    const json = (await res.json().catch(() => null)) as unknown;
+    return Array.isArray(json) ? json : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function getCatalogService(id: string): Promise<CatalogService | null> {
-  const res = await apiFetch(`/api/catalog/services/${id}`);
-  if (!res.ok) return null;
-  const json = (await res.json().catch(() => null)) as (CatalogService & { id?: string; name?: string }) | null;
-  if (!json?.id || !json.name) return null;
-  return json;
+  try {
+    const res = await apiFetch(`/api/catalog/services/${id}`, {}, { auth: false });
+    if (!res.ok) return null;
+    const json = (await res.json().catch(() => null)) as (CatalogService & { id?: string; name?: string }) | null;
+    if (!json?.id || !json.name) return null;
+    return json;
+  } catch {
+    return null;
+  }
 }
 
 export type CatalogProduct = {
@@ -54,23 +85,31 @@ export type CatalogProduct = {
 };
 
 export async function getCatalogProducts(): Promise<CatalogProduct[]> {
-  const res = await apiFetch("/api/catalog/products");
-  if (!res.ok) return [];
-  const json = (await res.json().catch(() => null)) as unknown;
-  return Array.isArray(json) ? json : [];
+  try {
+    const res = await apiFetch("/api/catalog/products", {}, { auth: false });
+    if (!res.ok) return [];
+    const json = (await res.json().catch(() => null)) as unknown;
+    return Array.isArray(json) ? json : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function getCatalogProduct(id: string): Promise<CatalogProduct | null> {
-  const res = await apiFetch(`/api/catalog/products/${id}`);
-  if (!res.ok) return null;
-  const json = (await res.json().catch(() => null)) as (CatalogProduct & { id?: string; name?: string }) | null;
-  if (!json?.id || !json.name) return null;
-  const images = Array.isArray(json.images) && json.images.length
-    ? json.images.filter(Boolean).slice(0, 4)
-    : json.image
-      ? [json.image]
-      : [];
-  return { ...json, image: images[0] || json.image, images };
+  try {
+    const res = await apiFetch(`/api/catalog/products/${id}`, {}, { auth: false });
+    if (!res.ok) return null;
+    const json = (await res.json().catch(() => null)) as (CatalogProduct & { id?: string; name?: string }) | null;
+    if (!json?.id || !json.name) return null;
+    const images = Array.isArray(json.images) && json.images.length
+      ? json.images.filter(Boolean).slice(0, 4)
+      : json.image
+        ? [json.image]
+        : [];
+    return { ...json, image: images[0] || json.image, images };
+  } catch {
+    return null;
+  }
 }
 
 export type CatalogFeedback = {
@@ -82,7 +121,12 @@ export type CatalogFeedback = {
 
 async function getCatalogFeedback(path: string): Promise<CatalogFeedback> {
   const empty = { reviews: [], average: 0, count: 0, myRating: null };
-  const res = await apiFetch(path);
+  let res: Response;
+  try {
+    res = await apiFetch(path, {}, { auth: false });
+  } catch {
+    return empty;
+  }
   if (!res.ok) return empty;
   const json = (await res.json().catch(() => null)) as {
     reviews?: CatalogFeedback["reviews"];
@@ -152,7 +196,7 @@ export async function settlePaytechPending(pendingId: string): Promise<PaytechSt
 
 export async function getSiteContent() {
   try {
-    const res = await apiFetch("/api/catalog/site-content");
+    const res = await apiFetch("/api/catalog/site-content", {}, { auth: false });
     if (!res.ok) return DEFAULT_SITE_CONTENT;
     const json = await res.json().catch(() => null);
     const raw =

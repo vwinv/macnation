@@ -189,7 +189,7 @@ export default function FacturesPage() {
             type="button"
             onClick={() => changeTab(item.id)}
             className={`h-9 cursor-pointer rounded-full px-4 text-sm ${
-              tab === item.id ? "btn-gold" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"
+              tab === item.id ? "bg-black text-white" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"
             }`}
           >
             {item.label}

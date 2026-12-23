@@ -9,6 +9,7 @@ export function pointsForAmount(amount: number) {
 
 export function planPerks(planId: string) {
   if (planId === "essentiel") return { visits: 2, boutiquePercent: 10, name: "Essentiel" };
+  if (planId === "club") return { visits: 3, boutiquePercent: 12, name: "Club" };
   if (planId === "nation") return { visits: 4, boutiquePercent: 20, name: "Nation" };
   return { visits: 4, boutiquePercent: 15, name: "Signature" };
 }

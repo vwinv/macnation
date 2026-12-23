@@ -37,6 +37,7 @@ export default function SplitWords({
           transition={{ duration: reduce ? 0 : 0.7, delay: reduce || !show ? 0 : delay + i * 0.07, ease: easeOut }}
         >
           {word}
+          {i < words.length - 1 ? " " : ""}
         </motion.span>
       ))}
     </Tag>

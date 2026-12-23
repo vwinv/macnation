@@ -4,10 +4,9 @@ import type { NextConfig } from "next";
 
 const appRoot = path.dirname(fileURLToPath(import.meta.url));
 
-const apiOrigin = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001").replace(
-  /\/$/,
-  "",
-);
+const apiOrigin = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:3001")
+  .replace(/\/$/, "")
+  .replace("://localhost", "://127.0.0.1");
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: appRoot,

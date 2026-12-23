@@ -254,7 +254,7 @@ export default function AdminBlogPage() {
                   setPhotoPreview(file ? URL.createObjectURL(file) : editing?.image || "");
                   e.target.value = "";
                 }}
-                className="rounded-lg bg-gray-900 px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-md file:border-0 file:bg-[#e0b12c] file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-black"
+                className="rounded-lg bg-gray-900 px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-md file:border-0 file:bg-black file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white"
               />
             </label>
             {photoPreview ? (

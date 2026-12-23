@@ -1,132 +1,133 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { DEFAULT_SITE_CONTENT, mergeSiteContent } from "@/lib/site-content";
+import { usePathname } from "next/navigation";
 import Logo from "@/components/Logo";
+import ReserveLink from "@/components/ReserveLink";
+import { useTheme } from "@/components/ThemeProvider";
 
-const SALON_LINKS = [
-  { href: "/rendez-vous", label: "Réserver" },
+const NAV = [
+  { href: "/services", label: "Prestations" },
   { href: "/boutique", label: "Boutique" },
   { href: "/abonnements", label: "Abonnements" },
   { href: "/compte", label: "Mon compte" },
-  { href: "/contact", label: "Contact" },
 ] as const;
 
-const LEGAL_LINKS = [
+const LEGAL = [
   { href: "/mentions-legales", label: "Mentions légales" },
   { href: "/privacy", label: "Politique de confidentialité" },
   { href: "/retours", label: "Retours & remboursements" },
-  { href: "/envois", label: "Politique d'envois" },
+  { href: "/envois", label: "Politique d’envois" },
   { href: "/cgv", label: "CGV" },
   { href: "/cgu", label: "CGU" },
 ] as const;
 
-function LegalNav() {
-  return (
-    <nav className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-xs text-white/50">
-      {LEGAL_LINKS.map((item, index) => (
-        <span key={item.href} className="inline-flex items-center gap-2">
-          {index > 0 ? <span aria-hidden>·</span> : null}
-          <Link className="hover:text-white" href={item.href}>
-            {item.label}
-          </Link>
-        </span>
-      ))}
-    </nav>
-  );
-}
-
 export default function Footer() {
-  const [salon, setSalon] = useState({
-    address: DEFAULT_SITE_CONTENT.salonAddress,
-    city: DEFAULT_SITE_CONTENT.salonCity,
-    country: DEFAULT_SITE_CONTENT.salonCountry,
-    hours: DEFAULT_SITE_CONTENT.salonHours,
-    phone: DEFAULT_SITE_CONTENT.salonPhone,
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/catalog/site-content")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (cancelled || !json) return;
-        const raw =
-          json && typeof json === "object" && "content" in json && json.content !== undefined
-            ? json.content
-            : json;
-        const content = mergeSiteContent(raw);
-        setSalon({
-          address: content.salonAddress,
-          city: content.salonCity,
-          country: content.salonCountry,
-          hours: content.salonHours,
-          phone: content.salonPhone,
-        });
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
+  const pathname = usePathname();
+  const { dark } = useTheme();
+  const stage = pathname === "/abonnements";
   return (
-    <footer id="mainFooter" className="w-full bg-black text-white">
-      <div className="mx-auto w-full max-w-[120rem] px-6 md:px-10 lg:px-16 xl:px-20">
-        <div className="flex flex-col flex-wrap items-center justify-between gap-12 p-4 pt-10 sm:flex-row lg:flex-nowrap lg:gap-8 lg:p-0 lg:pt-14">
-          <Link href="/" aria-label="MAC NATION accueil" className="flex items-center gap-3">
-            <Logo className="h-10 w-24" onDark />
-            <span className="font-bebas text-3xl tracking-wide text-white">MAC NATION</span>
-          </Link>
-          <div className="text-center sm:text-left">
-            <p className="text-[18px] font-semibold text-white">Le salon</p>
-            <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/70">
-              {salon.address}
+    <div style={{ background: stage ? (dark ? "#262626" : "#E8E8E8") : "#FFFFFF" }}>
+      <footer
+        id="mainFooter"
+        style={{
+          borderRadius: "clamp(28px, 3.2vw, 46px) clamp(28px, 3.2vw, 46px) 0 0",
+          background: "#0B0B0B",
+          color: "#FFFFFF",
+        }}
+      >
+        <div
+          className="mx-auto box-border flex w-full max-w-[1440px] flex-col"
+          style={{
+            paddingLeft: "clamp(20px, 4.4vw, 64px)",
+            paddingRight: "clamp(20px, 4.4vw, 64px)",
+            paddingTop: "clamp(44px, 5.3vw, 76px)",
+            paddingBottom: 32,
+            gap: "clamp(36px, 4vw, 56px)",
+          }}
+        >
+          <div className="flex flex-wrap items-end justify-between" style={{ gap: 32 }}>
+            <h2
+              className="mn-display m-0 text-balance leading-none"
+              style={{ fontSize: "clamp(34px, 5.3vw, 76px)", color: "#FFFFFF" }}
+            >
+              L’histoire s’écrit
               <br />
-              {salon.city}, {salon.country}
-            </p>
-            <p className="mt-2 text-sm text-white/50">{salon.hours}</p>
-            {salon.phone ? (
-              <a className="mt-2 block text-sm text-white/70 hover:text-[#e0b12c]" href={`tel:${salon.phone.replace(/\s/g, "")}`}>
-                {salon.phone}
+              à Dakar.
+            </h2>
+            <div className="flex flex-wrap" style={{ gap: 12 }}>
+              <ReserveLink className="mn-gold-cta inline-flex min-h-[52px] items-center justify-center rounded-[22px] px-[26px] text-[16px] font-medium leading-[1.2] transition-[filter] hover:brightness-110 active:scale-[0.98]">
+                Prendre rendez-vous
+              </ReserveLink>
+              <Link
+                href="/abonnements"
+                className="inline-flex min-h-[52px] items-center justify-center rounded-[22px] border border-[#8A8A8A] bg-transparent px-[26px] text-[16px] font-medium leading-[1.2] text-white transition-[filter] hover:brightness-110 active:scale-[0.98]"
+              >
+                Prendre un abonnement
+              </Link>
+            </div>
+          </div>
+
+          <div
+            className="grid"
+            style={{
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))",
+              gap: 32,
+              paddingTop: 40,
+              borderTop: "1px solid #2F2F2F",
+            }}
+          >
+            <Link href="/" aria-label="MAC NATION accueil" className="block w-[168px]">
+              <Logo className="h-[81px] w-[168px]" title="MAC NATION" onDark />
+            </Link>
+            <nav className="flex flex-col">
+              {NAV.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="inline-flex min-h-11 items-center text-[16px] text-white"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+            <div className="text-[16px] leading-7">
+              Nord Foire, en face du service d’hygiène
+              <br />
+              Dakar, Sénégal
+            </div>
+            <div className="text-[16px] leading-7">
+              Lun–Sam 10h–21h
+              <br />
+              Dim 12h–20h
+              <br />
+              <a href="tel:+221770000000" className="text-inherit">
+                +221 77 000 00 00
               </a>
-            ) : null}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap" style={{ gap: "4px 24px" }}>
+            {LEGAL.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="py-1 text-[13px] leading-[22px] text-[#A6A6A6] hover:text-white"
+              >
+                {item.label}
+              </Link>
+            ))}
+            <a
+              href="https://www.mega-sn.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="py-1 text-[13px] leading-[22px] text-[#A6A6A6] hover:text-white"
+            >
+              copyright MEGA@2026
+            </a>
           </div>
         </div>
-        <div className="flex w-full items-center justify-center py-4 lg:py-8">
-          <div className="gold-line h-px w-full" />
-        </div>
-        <div className="hidden items-center gap-6 py-6 text-xs lg:flex">
-          <nav className="flex items-center gap-10">
-            {SALON_LINKS.map((item) => (
-              <Link key={item.href} className="text-sm text-white/70 hover:text-white" href={item.href}>
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-        <div className="mt-2 flex flex-col gap-8 pb-4 text-xs lg:hidden">
-          <nav className="flex flex-wrap items-center justify-center gap-6">
-            {SALON_LINKS.map((item) => (
-              <Link key={item.href} className="text-sm text-white/70 hover:text-white" href={item.href}>
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-        <div className="flex flex-col items-center gap-3 border-t border-white/15 py-8 text-center">
-          <LegalNav />
-          <a
-            href="https://www.mega-sn.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs text-white/40 hover:text-[#e0b12c]"
-          >
-            copyright MEGA@2026
-          </a>
-        </div>
-      </div>
-    </footer>
+      </footer>
+    </div>
   );
 }

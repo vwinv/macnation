@@ -439,7 +439,7 @@ export default function AdminServicesPage() {
           type="button"
           onClick={() => setTab("prestations")}
           className={`h-9 cursor-pointer rounded-full px-4 text-sm ${
-            tab === "prestations" ? "btn-gold" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"
+            tab === "prestations" ? "bg-black text-white" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"
           }`}
         >
           Prestations
@@ -448,7 +448,7 @@ export default function AdminServicesPage() {
           type="button"
           onClick={() => setTab("produits")}
           className={`h-9 cursor-pointer rounded-full px-4 text-sm ${
-            tab === "produits" ? "btn-gold" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"
+            tab === "produits" ? "bg-black text-white" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"
           }`}
         >
           Produits
@@ -457,7 +457,7 @@ export default function AdminServicesPage() {
           type="button"
           onClick={() => setTab("abonnements")}
           className={`h-9 cursor-pointer rounded-full px-4 text-sm ${
-            tab === "abonnements" ? "btn-gold" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"
+            tab === "abonnements" ? "bg-black text-white" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"
           }`}
         >
           Abonnements
@@ -646,7 +646,7 @@ export default function AdminServicesPage() {
                 type="file"
                 accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                 onChange={(e) => onPhotoChange(e.target.files?.[0] || null)}
-                className="rounded-lg bg-gray-900 px-3 py-2 text-sm text-black file:mr-3 file:rounded-md file:border-0 file:bg-[#e0b12c] file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-black"
+                className="rounded-lg bg-gray-900 px-3 py-2 text-sm text-black file:mr-3 file:rounded-md file:border-0 file:bg-black file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white"
               />
               <span className="text-xs text-gray-500">JPG, PNG ou WEBP · 5 Mo max. Envoyée sur Cloudinary.</span>
             </label>
@@ -714,7 +714,7 @@ export default function AdminServicesPage() {
                   addProductPhotos(e.target.files);
                   e.target.value = "";
                 }}
-                className="rounded-lg bg-gray-900 px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-md file:border-0 file:bg-[#e0b12c] file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-black disabled:opacity-40"
+                className="rounded-lg bg-gray-900 px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-md file:border-0 file:bg-black file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white disabled:opacity-40"
               />
               <span className="text-xs text-gray-500">Jusqu’à 4 photos · JPG, PNG ou WEBP · 5 Mo max.</span>
             </label>

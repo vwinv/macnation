@@ -96,14 +96,14 @@ export default function OrderActions({ invoice }: { invoice: Invoice }) {
           disabled={Boolean(busy)}
           onClick={() => void setDelivered(!delivered)}
           className={`h-10 cursor-pointer rounded-lg px-3 text-sm disabled:opacity-50 ${
-            delivered ? "bg-gray-900 text-black ring-1 ring-black/10" : "btn-gold font-medium"
+            delivered ? "bg-gray-900 text-black ring-1 ring-black/10" : "bg-black text-white font-medium"
           }`}
         >
           {delivered ? "Marquer non livrée" : "Marquer livrée"}
         </button>
       ) : null}
       {paid ? (
-        <button type="button" onClick={() => window.print()} className="btn-gold h-10 cursor-pointer rounded-lg px-4 text-sm font-medium">
+        <button type="button" onClick={() => window.print()} className="h-10 cursor-pointer rounded-lg bg-gray-900 px-4 text-sm text-black ring-1 ring-black/10">
           Générer le reçu
         </button>
       ) : null}

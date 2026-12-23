@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { List, X } from "@phosphor-icons/react";
@@ -11,108 +11,133 @@ import CartDropdown from "@/components/CartDropdown";
 import Logo from "@/components/Logo";
 import ReserveLink from "@/components/ReserveLink";
 import ThemeToggle from "@/components/ThemeToggle";
-import { easeOut } from "@/lib/motion";
+
+const pad = {
+  paddingLeft: "clamp(20px, 4.4vw, 64px)",
+  paddingRight: "clamp(20px, 4.4vw, 64px)",
+} as const;
+
+function navStyle(active: boolean): CSSProperties {
+  return {
+    display: "inline-flex",
+    alignItems: "center",
+    minHeight: 44,
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: active ? 600 : 400,
+    textDecoration: "none",
+    boxShadow: active ? "inset 0 -3px 0 #D6AB2B" : "none",
+  };
+}
 
 export default function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    const t = window.setTimeout(() => setReady(true), 700);
-    return () => window.clearTimeout(t);
-  }, []);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   return (
-    <motion.header
-      className="fixed top-5 z-50 w-full px-4 sm:px-8 lg:left-1/2 lg:w-auto lg:-translate-x-1/2 lg:px-0"
-      initial={{ y: -28, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.8, delay: 0.4, ease: easeOut }}
+    <header
+      className="fixed inset-x-0 top-0 z-50"
+      style={{ background: "#0B0B0B", color: "#FFFFFF", borderBottom: "1px solid #262626" }}
     >
       <nav
         aria-label="Main"
-        className="relative mx-auto flex h-full flex-col rounded-[19px] bg-black/90 ring-1 ring-white/15 backdrop-blur-md lg:flex-row"
+        className="mx-auto box-border flex w-full max-w-[1440px] items-center"
+        style={{ ...pad, minHeight: 76, gap: 12 }}
       >
-        <div className="flex w-full items-center justify-between gap-3 p-4 sm:gap-5 lg:gap-6">
-          <Link href="/" aria-label="Go to home" className="relative flex shrink-0 items-center justify-center px-1">
-            <Logo className="h-10 w-28 max-w-none shrink-0 sm:h-11 sm:w-32 lg:h-12 lg:w-40" priority onDark />
-          </Link>
-          <ul
-            className={`hidden flex-2 items-center gap-4 px-8 lg:flex ${
-              ready ? "opacity-100 scale-y-100" : "opacity-0 scale-y-[0.96]"
-            } origin-center transition-all duration-500`}
+        <Link
+          href="/"
+          aria-label="MAC NATION accueil"
+          className="relative mr-auto flex shrink-0 items-center"
+          onClick={() => setOpen(false)}
+        >
+          <Logo className="h-[50px] w-[104px] max-w-none" priority onDark />
+        </Link>
+
+        <div className="mn-nav-desk items-center" style={{ gap: 36, marginRight: 24 }}>
+          {navLinks.map((link) => {
+            const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
+            return (
+              <Link key={link.href} href={link.href} style={navStyle(active)}>
+                {link.label}
+              </Link>
+            );
+          })}
+          <AccountNav style={navStyle(pathname.startsWith("/compte"))} />
+        </div>
+
+        <ThemeToggle tone="ghost" className="h-11 w-11" />
+        <CartDropdown />
+
+        <span className="mn-nav-desk" style={{ marginLeft: 8 }}>
+          <ReserveLink
+            className="mn-gold-cta inline-flex items-center justify-center"
+            style={{
+              minHeight: 46,
+              padding: "0 22px",
+              borderRadius: 22,
+              fontSize: 15,
+              fontWeight: 500,
+              lineHeight: 1.2,
+              textDecoration: "none",
+            }}
+          >
+            Réserver
+          </ReserveLink>
+        </span>
+
+        <span className="mn-nav-burger">
+          <button
+            type="button"
+            aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="flex h-11 w-11 cursor-pointer items-center justify-center bg-transparent p-0 text-white"
+            style={{ border: 0, borderRadius: 22 }}
+          >
+            {open ? <X size={22} weight="bold" /> : <List size={22} weight="bold" />}
+          </button>
+        </span>
+      </nav>
+
+      <AnimatePresence>
+        {open ? (
+          <motion.nav
+            aria-label="Menu mobile"
+            className="mn-nav-burger mx-auto w-full max-w-[1440px] flex-col overflow-hidden"
+            style={{ ...pad, paddingBottom: 24, paddingTop: 12, gap: 4, borderTop: "1px solid #3A3A3A" }}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.28 }}
           >
             {navLinks.map((link) => {
               const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
               return (
-                <li key={link.href} className="relative flex h-full items-center justify-center">
-                  <Link
-                    href={link.href}
-                    className={`group relative whitespace-nowrap p-3 text-sm tracking-wide transition-all duration-300 hover:scale-[1.03] hover:text-white ${
-                      active ? "text-white" : "text-white/55"
-                    }`}
-                  >
-                    {link.label}
-                    <span
-                      className={`absolute inset-x-3 -bottom-0.5 h-px origin-left bg-[#e0b12c] transition-transform duration-300 ${
-                        active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
-                      }`}
-                    />
-                  </Link>
-                </li>
+                <Link key={link.href} href={link.href} onClick={() => setOpen(false)} style={navStyle(active)}>
+                  {link.label}
+                </Link>
               );
             })}
-          </ul>
-          <AccountNav className="relative hidden whitespace-nowrap p-3 text-sm tracking-wide text-white/55 transition-all duration-300 hover:scale-[1.03] hover:text-white sm:block" />
-          <CartDropdown />
-          <ThemeToggle />
-          <ReserveLink className="btn-gold relative inline-flex h-10 cursor-pointer items-center justify-center rounded-lg px-5 text-[14px] font-medium transition-all duration-300 active:scale-[0.98] sm:px-8">
-            Réserver
-          </ReserveLink>
-          <button
-            type="button"
-            aria-label={open ? "Fermer le menu" : "Open menu"}
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-            className="relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-white ring-1 ring-white/20 transition-all duration-300 lg:hidden"
-          >
-            {open ? <X size={22} weight="bold" /> : <List size={22} weight="bold" />}
-          </button>
-        </div>
-        <AnimatePresence>
-          {open ? (
-            <motion.ul
-              className="flex flex-col gap-1 overflow-hidden px-6 pb-6 lg:hidden"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.35, ease: easeOut }}
+            <AccountNav onClick={() => setOpen(false)} style={navStyle(pathname.startsWith("/compte"))} />
+            <ReserveLink
+              className="mn-gold-cta inline-flex items-center justify-center"
+              onClick={() => setOpen(false)}
+              style={{
+                marginTop: 8,
+                minHeight: 52,
+                padding: "0 26px",
+                borderRadius: 22,
+                fontSize: 16,
+                fontWeight: 500,
+                lineHeight: 1.2,
+                textDecoration: "none",
+              }}
             >
-              {navLinks.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="block rounded-lg px-3 py-3 text-sm text-white transition-colors hover:bg-white/10"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <AccountNav className="block rounded-lg px-3 py-3 text-sm text-white transition-colors hover:bg-white/10" />
-              </li>
-              <li>
-                <ThemeToggle variant="menu" />
-              </li>
-            </motion.ul>
-          ) : null}
-        </AnimatePresence>
-      </nav>
-    </motion.header>
+              Réserver
+            </ReserveLink>
+          </motion.nav>
+        ) : null}
+      </AnimatePresence>
+    </header>
   );
 }

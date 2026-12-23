@@ -386,7 +386,7 @@ export default function AdminPage() {
               type="button"
               onClick={() => setView(item.id)}
               className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg px-4 text-sm ${
-                view === item.id ? "btn-gold font-medium" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"
+                view === item.id ? "bg-black text-white font-medium" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"
               }`}
             >
               <item.Icon size={16} />
@@ -401,7 +401,7 @@ export default function AdminPage() {
               type="button"
               onClick={() => setFilter(item.id)}
               className={`h-9 cursor-pointer rounded-full px-4 text-sm ${
-                filter === item.id ? "btn-gold" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"
+                filter === item.id ? "bg-black text-white" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"
               }`}
             >
               {item.label}
@@ -459,7 +459,7 @@ export default function AdminPage() {
             </div>
             <div className="grid grid-cols-7">
               {cells.map((day, i) => {
-                if (!day) return <div key={`e-${i}`} className="min-h-[5.5rem] border-b border-r border-white/5 bg-black/20 sm:min-h-[7.5rem]" />;
+                if (!day) return <div key={`e-${i}`} className="min-h-[5.5rem] border-b border-r border-black/10 bg-black/20 sm:min-h-[7.5rem]" />;
                 const iso = toIso(day);
                 const items = byDay.get(iso) || [];
                 const active = sameDay(day, selected);
@@ -471,8 +471,8 @@ export default function AdminPage() {
                     key={iso}
                     type="button"
                     onClick={() => setSelected(day)}
-                    className={`min-h-[5.5rem] cursor-pointer border-b border-r border-white/5 p-1.5 text-left transition-colors sm:min-h-[7.5rem] sm:p-2 ${
-                      active ? "bg-[#e0b12c]/15" : closed ? "bg-black/40 hover:bg-black/20" : "hover:bg-black/5"
+                    className={`min-h-[5.5rem] cursor-pointer border-b border-r border-black/10 p-1.5 text-left transition-colors sm:min-h-[7.5rem] sm:p-2 ${
+                      active ? "bg-[#e0b12c]/15" : closed ? "bg-black/20 hover:bg-black/5" : "hover:bg-black/5"
                     }`}
                   >
                     <span className="flex items-center justify-between gap-1">
@@ -504,7 +504,7 @@ export default function AdminPage() {
           </div>
 
           <section className="mt-8">
-            <h2 className="font-bebas text-2xl capitalize text-[#e0b12c]">{selectedLabel}</h2>
+            <h2 className="font-bebas text-2xl capitalize text-black">{selectedLabel}</h2>
             {selectedItems.length === 0 ? (
               <p className="mt-3 text-sm text-gray-500">
                 {isClosedDay(selected) ? "Boutique fermée ce jour-là." : "Aucun rendez-vous ce jour-là."}
@@ -525,7 +525,7 @@ export default function AdminPage() {
           ) : (
             grouped.map(([day, items]) => (
               <section key={day}>
-                <h2 className="font-bebas text-2xl text-[#e0b12c]">{items[0]?.dateLabel || day}</h2>
+                <h2 className="font-bebas text-2xl text-black">{items[0]?.dateLabel || day}</h2>
                 <ul className="mt-4 space-y-3">
                   {items.map((item) => (
                     <AgendaBookingCard key={item.id} item={item} {...cardProps} />

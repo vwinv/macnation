@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import PageHero from "@/components/PageHero";
 import BookingForm from "@/components/BookingForm";
-import { getSiteContent } from "@/lib/api";
 
 export const metadata: Metadata = {
-  title: "Prendre rendez-vous",
+  title: "Réserver",
 };
-
-export const dynamic = "force-dynamic";
 
 export default async function RendezVousPage({
   searchParams,
@@ -15,19 +11,40 @@ export default async function RendezVousPage({
   searchParams: Promise<{ service?: string }>;
 }) {
   const { service } = await searchParams;
-  const content = await getSiteContent();
 
   return (
-    <main>
-      <PageHero image={content.images.brandMosaic[0]} overlay="photo" />
-      <section className="mx-auto max-w-[1100px] px-6 pb-28 pt-12 sm:pt-16">
-        <h1 className="title1 mb-6 text-center text-4xl sm:mb-8 sm:text-5xl md:text-6xl">Prendre rendez-vous</h1>
-        <p className="mx-auto mb-10 max-w-[60ch] text-center text-sm leading-relaxed text-gray-500 sm:mb-14 md:text-base">
-          Choisissez le jour et l&apos;heure. Avec un abonnement, chaque rendez-vous utilise une visite du forfait encore disponible. Sinon paiement en ligne ou au salon.
-        </p>
-        <div className="mx-auto max-w-[720px]">
-          <BookingForm initialServiceId={service} />
+    <main style={{ background: "#FFFFFF", color: "#0B0B0B", paddingTop: 76 }}>
+      <section
+        className="mx-auto box-border flex w-full max-w-[1440px] flex-col"
+        style={{
+          paddingLeft: "clamp(20px, calc(14vw - 62px), 140px)",
+          paddingRight: "clamp(20px, calc(14vw - 62px), 140px)",
+          paddingTop: "clamp(48px, 6vw, 88px)",
+          paddingBottom: 48,
+          gap: 40,
+        }}
+      >
+        <div className="flex flex-wrap items-end justify-between" style={{ gap: "24px 40px" }}>
+          <h1
+            className="mn-display m-0 text-balance leading-none"
+            style={{ fontSize: "clamp(36px, 5vw, 72px)", color: "#0B0B0B" }}
+          >
+            Réserver
+          </h1>
+          <p className="m-0 max-w-[340px] text-[17px] leading-7 text-[#565656]">
+            Choisissez, confirmez, venez. Le récapitulatif se met à jour à chaque choix.
+          </p>
         </div>
+      </section>
+      <section
+        className="mx-auto box-border w-full max-w-[1440px]"
+        style={{
+          paddingLeft: "clamp(20px, calc(14vw - 62px), 140px)",
+          paddingRight: "clamp(20px, calc(14vw - 62px), 140px)",
+          paddingBottom: "clamp(40px, 4.6vw, 66px)",
+        }}
+      >
+        <BookingForm initialServiceId={service} />
       </section>
     </main>
   );

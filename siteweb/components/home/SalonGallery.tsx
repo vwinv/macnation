@@ -25,13 +25,13 @@ export default function SalonGallery({
   renderTile?: (src: string, index: number) => ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-12 gap-2">
+    <div className="grid grid-cols-12 gap-3">
       {images.map((src, i) => (
         <div
           key={`${src}-${i}`}
           className={`${SALON_GALLERY_TILES[i] ?? "col-span-6 min-h-[220px] md:col-span-4"} h-full`}
         >
-          <HoverZoom delay={Math.min(i, 6) * 0.05} className="relative h-full min-h-[inherit] rounded-xl bg-black">
+          <HoverZoom delay={Math.min(i, 6) * 0.05} className="relative h-full min-h-[inherit] rounded-[1.25rem] bg-black">
             {renderTile ? (
               renderTile(src, i)
             ) : (

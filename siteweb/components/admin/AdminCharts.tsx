@@ -21,11 +21,17 @@ export function VerticalBars({
         >
           <div className="flex h-36 w-full items-end justify-center">
             <div
-              className="w-full max-w-9 rounded-t-md bg-black"
-              style={{ height: `${barHeight(item.value, max)}%`, opacity: item.value ? 1 : 0.08 }}
+              className="w-full max-w-9 rounded-t-md"
+              style={{
+                height: `${barHeight(item.value, max)}%`,
+                background: "var(--ink)",
+                opacity: item.value ? 1 : 0.12,
+              }}
             />
           </div>
-          <span className="truncate text-[10px] text-gray-500">{item.label}</span>
+          <span className="truncate text-[10px]" style={{ color: "var(--soft)" }}>
+            {item.label}
+          </span>
         </div>
       ))}
     </div>
@@ -46,17 +52,27 @@ export function GroupedBars({
         <div key={item.label} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
           <div className="flex h-36 w-full items-end justify-center gap-0.5">
             <div
-              className="w-1/2 max-w-4 rounded-t-md bg-black"
-              style={{ height: `${barHeight(item.a, max)}%`, opacity: item.a ? 1 : 0.08 }}
+              className="w-1/2 max-w-4 rounded-t-md"
+              style={{
+                height: `${barHeight(item.a, max)}%`,
+                background: "var(--ink)",
+                opacity: item.a ? 1 : 0.12,
+              }}
               title={formatTip ? formatTip(item.a, "a") : String(item.a)}
             />
             <div
-              className="w-1/2 max-w-4 rounded-t-md bg-[#e0b12c]"
-              style={{ height: `${barHeight(item.b, max)}%`, opacity: item.b ? 1 : 0.25 }}
+              className="w-1/2 max-w-4 rounded-t-md"
+              style={{
+                height: `${barHeight(item.b, max)}%`,
+                background: "#D6AB2B",
+                opacity: item.b ? 1 : 0.28,
+              }}
               title={formatTip ? formatTip(item.b, "b") : String(item.b)}
             />
           </div>
-          <span className="truncate text-[10px] text-gray-500">{item.label}</span>
+          <span className="truncate text-[10px]" style={{ color: "var(--soft)" }}>
+            {item.label}
+          </span>
         </div>
       ))}
     </div>
@@ -76,11 +92,14 @@ export function HorizontalBars({
       {items.map((item) => (
         <li key={item.label}>
           <div className="mb-1 flex items-center justify-between gap-3 text-sm">
-            <span className="text-gray-500">{item.label}</span>
-            <span className="text-black">{formatValue ? formatValue(item.value) : item.value}</span>
+            <span style={{ color: "var(--soft)" }}>{item.label}</span>
+            <span style={{ color: "var(--ink)" }}>{formatValue ? formatValue(item.value) : item.value}</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-black/5">
-            <div className="h-full rounded-full bg-black" style={{ width: `${Math.round((item.value / max) * 100)}%` }} />
+          <div className="h-2 overflow-hidden rounded-full" style={{ background: "var(--tile)" }}>
+            <div
+              className="h-full rounded-full"
+              style={{ width: `${Math.round((item.value / max) * 100)}%`, background: "#D6AB2B" }}
+            />
           </div>
         </li>
       ))}

@@ -1,114 +1,235 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { List, X } from "@phosphor-icons/react";
-import ThemeToggle from "@/components/ThemeToggle";
+import {
+  Bell,
+  Calculator,
+  CalendarBlank,
+  ChartLine,
+  Coins,
+  CreditCard,
+  Crown,
+  Images,
+  List,
+  Newspaper,
+  Receipt,
+  ShoppingBag,
+  SignOut,
+  SquaresFour,
+  Users,
+  X,
+} from "@phosphor-icons/react";
+import { useTheme } from "@/components/ThemeProvider";
 import Logo from "@/components/Logo";
 
-const LINKS = [
-  { href: "/admin", label: "Tableau de bord" },
-  { href: "/admin/agenda", label: "Agenda" },
-  { href: "/admin/commandes", label: "Commandes" },
-  { href: "/admin/abonnements", label: "Abonnements" },
-  { href: "/admin/services", label: "Catalogue" },
-  { href: "/admin/contenu", label: "Contenu du site" },
-  { href: "/admin/blog", label: "Blog" },
-  { href: "/admin/notifications", label: "Notifications" },
-  { href: "/admin/factures", label: "Factures" },
-  { href: "/admin/paiements", label: "Paiements" },
-  { href: "/admin/caisse", label: "Caisse" },
-  { href: "/admin/compta", label: "Compta" },
-  { href: "/admin/clients", label: "Clients" },
-];
+const GROUPS = [
+  {
+    label: "Salon",
+    items: [
+      { href: "/admin", label: "Tableau de bord", Icon: ChartLine },
+      { href: "/admin/agenda", label: "Agenda", Icon: CalendarBlank },
+      { href: "/admin/clients", label: "Clients", Icon: Users },
+      { href: "/admin/abonnements", label: "Abonnements", Icon: Crown },
+    ],
+  },
+  {
+    label: "Boutique",
+    items: [
+      { href: "/admin/commandes", label: "Commandes", Icon: ShoppingBag },
+      { href: "/admin/services", label: "Catalogue", Icon: SquaresFour },
+      { href: "/admin/contenu", label: "Contenu du site", Icon: Images },
+      { href: "/admin/blog", label: "Blog", Icon: Newspaper },
+      { href: "/admin/notifications", label: "Notifications", Icon: Bell },
+    ],
+  },
+  {
+    label: "Finance",
+    items: [
+      { href: "/admin/factures", label: "Factures", Icon: Receipt },
+      { href: "/admin/paiements", label: "Paiements", Icon: CreditCard },
+      { href: "/admin/caisse", label: "Caisse", Icon: Coins },
+      { href: "/admin/compta", label: "Compta", Icon: Calculator },
+    ],
+  },
+] as const;
+
+function isActive(pathname: string, href: string) {
+  return href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+}
+
+function itemStyle(active: boolean): CSSProperties {
+  return {
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 42,
+    padding: "0 12px",
+    borderRadius: 12,
+    fontSize: 14,
+    fontWeight: active ? 600 : 400,
+    textDecoration: "none",
+    color: active ? "#FFFFFF" : "#9A9A9A",
+    background: active ? "#1A1A1A" : "transparent",
+    boxShadow: active ? "inset 3px 0 0 #D6AB2B" : "none",
+  };
+}
 
 export default function AdminNav() {
   const pathname = usePathname();
   const router = useRouter();
+  const { dark, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
 
-  if (pathname === "/admin/login") return null;
-
   async function logout() {
     await fetch("/api/admin/logout", { method: "POST" });
     router.replace("/admin/login");
   }
 
-  const links = LINKS.map((item) => {
-    const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
-    return (
-      <Link
-        key={item.href}
-        href={item.href}
-        className={`rounded-lg px-3 py-2.5 text-sm ${
-          active ? "bg-black text-white" : "text-gray-500 hover:bg-black/5 hover:text-black"
-        }`}
+  const nav = (
+    <>
+      <div className="relative px-5 pb-3 pt-8">
+        <Link href="/admin" aria-label="MAC NATION" className="flex justify-center">
+          <Logo className="h-14 w-36" priority onDark />
+        </Link>
+        <p className="mt-2 text-center text-[11px] tracking-[0.18em] text-[#8A8A8A]">BACKOFFICE</p>
+        <button
+          type="button"
+          aria-label="Fermer le menu"
+          onClick={() => setOpen(false)}
+          className="absolute right-3 top-3 inline-flex h-9 w-9 cursor-pointer items-center justify-center bg-transparent text-white md:hidden"
+          style={{ border: 0, borderRadius: 22 }}
+        >
+          <X size={16} weight="bold" />
+        </button>
+      </div>
+      <nav className="mt-4 flex flex-1 flex-col gap-6 overflow-y-auto px-3 pb-4">
+        {GROUPS.map((group) => (
+          <div key={group.label}>
+            <p className="mb-2 px-3 text-[11px] font-medium tracking-[0.16em] text-[#8A8A8A]">{group.label}</p>
+            <div className="flex flex-col gap-1">
+              {group.items.map((item) => {
+                const active = isActive(pathname, item.href);
+                return (
+                  <Link key={item.href} href={item.href} style={itemStyle(active)}>
+                    <item.Icon size={18} weight={active ? "fill" : "regular"} />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+      <div className="px-3 pb-3">
+        <div
+          className="flex rounded-full p-1"
+          style={{ background: "#1A1A1A", border: "1px solid #3A3A3A" }}
+        >
+          <button
+            type="button"
+            onClick={() => setTheme("dark")}
+            className="mn-b flex-1 cursor-pointer text-xs font-medium"
+            style={{
+              minHeight: 36,
+              borderRadius: 999,
+              border: 0,
+              background: dark ? "#FFFFFF" : "transparent",
+              color: dark ? "#0B0B0B" : "#B5B5B5",
+              boxShadow: "none",
+            }}
+          >
+            Nuit
+          </button>
+          <button
+            type="button"
+            onClick={() => setTheme("light")}
+            className="mn-b flex-1 cursor-pointer text-xs font-medium"
+            style={{
+              minHeight: 36,
+              borderRadius: 999,
+              border: 0,
+              background: !dark ? "#FFFFFF" : "transparent",
+              color: !dark ? "#0B0B0B" : "#B5B5B5",
+              boxShadow: "none",
+            }}
+          >
+            Jour
+          </button>
+        </div>
+        <Link
+          href="/"
+          className="mt-3 flex items-center justify-center"
+          style={{
+            minHeight: 44,
+            borderRadius: 22,
+            border: "1px solid #3A3A3A",
+            color: "#FFFFFF",
+            fontSize: 14,
+            textDecoration: "none",
+          }}
+        >
+          Voir le site
+        </Link>
+      </div>
+      <button
+        type="button"
+        onClick={() => void logout()}
+        className="mn-b mx-3 mb-5 flex cursor-pointer items-center justify-center gap-2"
+        style={{
+          minHeight: 44,
+          borderRadius: 22,
+          border: 0,
+          background: "transparent",
+          color: "#B5B5B5",
+          fontSize: 14,
+        }}
       >
-        {item.label}
-      </Link>
-    );
-  });
+        <SignOut size={16} />
+        Déconnexion
+      </button>
+    </>
+  );
 
   return (
     <>
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-black/10 bg-white px-4 py-3 no-print md:hidden">
+      <div
+        className="sticky top-0 z-20 flex items-center justify-between px-4 no-print md:hidden"
+        style={{ minHeight: 76, background: "#0B0B0B", borderBottom: "1px solid #262626" }}
+      >
         <Link href="/admin" aria-label="MAC NATION" className="inline-flex items-center">
-          <Logo className="h-12 w-28 dark:invert" onLight />
+          <Logo className="h-12 w-28" onDark />
         </Link>
-        <div className="flex items-center gap-1">
-          <ThemeToggle tone="onSurface" />
-          <button
-            type="button"
-            aria-label="Ouvrir le menu"
-            onClick={() => setOpen(true)}
-            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg hover:bg-black/5"
-          >
-            <List size={20} />
-          </button>
-        </div>
+        <button
+          type="button"
+          aria-label="Ouvrir le menu"
+          onClick={() => setOpen(true)}
+          className="inline-flex h-11 w-11 cursor-pointer items-center justify-center bg-transparent text-white"
+          style={{ border: 0, borderRadius: 22 }}
+        >
+          <List size={20} weight="bold" />
+        </button>
       </div>
       {open ? (
         <button
           type="button"
           aria-label="Fermer le menu"
-          className="fixed inset-0 z-30 bg-black/25 no-print md:hidden"
+          className="fixed inset-0 z-30 bg-black/50 no-print md:hidden"
           onClick={() => setOpen(false)}
         />
       ) : null}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-56 flex-col border-r border-black/10 bg-white no-print transition-transform md:sticky md:top-0 md:h-dvh md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[240px] flex-col no-print transition-transform md:sticky md:top-0 md:h-dvh md:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
+        style={{ background: "#0B0B0B", color: "#FFFFFF", borderRight: "1px solid #262626" }}
       >
-        <div className="relative px-5 pb-2 pt-8">
-          <Link href="/admin" aria-label="MAC NATION" className="flex justify-center">
-            <Logo className="h-16 w-40 dark:invert" onLight />
-          </Link>
-          <button
-            type="button"
-            aria-label="Fermer le menu"
-            onClick={() => setOpen(false)}
-            className="absolute right-3 top-3 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg hover:bg-black/5 md:hidden"
-          >
-            <X size={16} />
-          </button>
-        </div>
-        <nav className="mt-8 flex flex-1 flex-col gap-1 px-3">{links}</nav>
-        <div className="px-3 pb-2">
-          <ThemeToggle variant="pills" />
-        </div>
-        <button
-          type="button"
-          onClick={() => void logout()}
-          className="cursor-pointer px-5 py-4 text-left text-sm text-gray-500 hover:text-black"
-        >
-          Déconnexion
-        </button>
+        {nav}
       </aside>
     </>
   );
@@ -116,7 +237,21 @@ export default function AdminNav() {
 
 export function PrintButton() {
   return (
-    <button type="button" onClick={() => window.print()} className="btn-gold no-print h-10 cursor-pointer rounded-lg px-4 text-sm font-medium">
+    <button
+      type="button"
+      onClick={() => window.print()}
+      className="no-print cursor-pointer"
+      style={{
+        minHeight: 44,
+        padding: "0 22px",
+        borderRadius: 22,
+        fontSize: 15,
+        fontWeight: 500,
+        border: "1px solid var(--line)",
+        background: "transparent",
+        color: "var(--ink)",
+      }}
+    >
       Imprimer
     </button>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { GroupedBars, HorizontalBars, VerticalBars } from "@/components/admin/AdminCharts";
@@ -38,6 +38,12 @@ function monthLabel(key: string) {
   const month = Number(key.slice(5, 7)) - 1;
   return MONTH_LABELS[month] || key;
 }
+
+const card: CSSProperties = {
+  boxSizing: "border-box",
+  padding: 28,
+  borderRadius: 34,
+};
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -121,126 +127,185 @@ export default function AdminDashboardPage() {
     .slice(0, 6);
 
   const kpis = [
-    { k: "CA du jour", v: formatFcfa(caJour), href: "/admin/compta" },
-    { k: "CA du mois", v: formatFcfa(caMois), href: "/admin/compta" },
-    { k: "RDV aujourd'hui", v: String(rdvToday), href: "/admin/agenda" },
-    { k: "Impayés", v: formatFcfa(impayes), href: "/admin/factures" },
-    { k: "Nouveaux RDV", v: String(rdvNouveaux), href: "/admin/agenda" },
-    { k: "Abonnements", v: String(abos), href: "/admin/clients" },
-    { k: "Clients", v: String(clients.length), href: "/admin/clients" },
+    { k: "CA du jour", v: formatFcfa(caJour), href: "/admin/compta", tone: "ink" as const },
+    { k: "CA du mois", v: formatFcfa(caMois), href: "/admin/compta", tone: "stage" as const },
+    { k: "RDV aujourd'hui", v: String(rdvToday), href: "/admin/agenda", tone: "tile" as const },
+    { k: "Impayés", v: formatFcfa(impayes), href: "/admin/factures", tone: "bg" as const },
+    { k: "Nouveaux RDV", v: String(rdvNouveaux), href: "/admin/agenda", tone: "tile" as const },
+    { k: "Abonnements", v: String(abos), href: "/admin/abonnements", tone: "stage" as const },
+    { k: "Clients", v: String(clients.length), href: "/admin/clients", tone: "bg" as const },
   ];
 
-  return (
-    <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
-      <p className="text-xs tracking-[0.22em] text-[#e0b12c]">NORD FOIRE</p>
-      <h1 className="font-bebas mt-1 text-5xl text-black">Tableau de bord</h1>
-      <p className="mt-2 text-sm text-gray-500">Résumé de l’activité du salon.</p>
-      {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
+  const tones: Record<(typeof kpis)[number]["tone"], CSSProperties> = {
+    ink: { background: "#0B0B0B", color: "#FFFFFF" },
+    stage: { background: "var(--stage)", color: "var(--ink)" },
+    tile: { background: "var(--tile)", color: "var(--ink)" },
+    bg: { background: "var(--bg)", color: "var(--ink)", border: "1px solid var(--line)" },
+  };
 
-      <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+  return (
+    <main className="mx-auto w-full max-w-[1180px] px-5 py-10 sm:px-8">
+      <h1
+        className="mn-display m-0 text-balance"
+        style={{ fontSize: "clamp(36px, 5vw, 64px)", lineHeight: 1, color: "var(--ink)" }}
+      >
+        Tableau de bord
+      </h1>
+      <p className="mt-3 m-0" style={{ fontSize: 16, lineHeight: "26px", color: "var(--soft)" }}>
+        Nord Foire · recettes, rendez-vous et encaissements.
+      </p>
+      {error ? <p className="mt-3 text-sm text-red-600">{error}</p> : null}
+
+      <div className="mt-10 flex flex-wrap" style={{ gap: 20 }}>
         {kpis.map((item) => (
           <Link
             key={item.k}
             href={item.href}
-            className="rounded-2xl bg-gray-950 px-4 py-5 stroke-gradient [--stroke-opacity:0.15] hover:bg-black/[0.02]"
+            className={item.tone === "ink" ? "mn-admin-hero" : undefined}
+            style={{
+              ...card,
+              ...tones[item.tone],
+              flex: "1 1 220px",
+              minWidth: 0,
+              textDecoration: "none",
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+            }}
           >
-            <p className="text-xs text-gray-500">{item.k}</p>
-            <p className="font-bebas mt-1 text-3xl text-black">{item.v}</p>
+            <p className="m-0" style={{ fontSize: 15, fontWeight: 600, opacity: item.tone === "ink" ? 0.72 : 1 }}>
+              {item.k}
+            </p>
+            <p className="mn-display m-0" style={{ fontSize: "clamp(28px, 3vw, 40px)", lineHeight: 1 }}>
+              {item.v}
+            </p>
           </Link>
         ))}
       </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl bg-gray-950 px-5 py-5 stroke-gradient [--stroke-opacity:0.15]">
-          <div className="mb-5 flex items-end justify-between gap-3">
-            <h2 className="font-bebas text-2xl text-black">Recettes · 7 jours</h2>
-            <p className="text-xs text-gray-500">{formatFcfa(ca7.reduce((sum, item) => sum + item.value, 0))}</p>
+      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+        <section style={{ ...card, background: "var(--bg)", border: "1px solid var(--line)" }}>
+          <div className="mb-6 flex items-end justify-between gap-3">
+            <h2 className="m-0" style={{ fontSize: 22, lineHeight: "30px", fontWeight: 600 }}>
+              Recettes · 7 jours
+            </h2>
+            <p className="m-0 text-sm" style={{ color: "var(--soft)" }}>
+              {formatFcfa(ca7.reduce((sum, item) => sum + item.value, 0))}
+            </p>
           </div>
           <VerticalBars items={ca7} formatTip={formatFcfa} />
         </section>
 
-        <section className="rounded-2xl bg-gray-950 px-5 py-5 stroke-gradient [--stroke-opacity:0.15]">
-          <div className="mb-5 flex items-end justify-between gap-3">
-            <h2 className="font-bebas text-2xl text-black">RDV · 14 jours</h2>
-            <p className="text-xs text-gray-500">{rdv14.reduce((sum, item) => sum + item.value, 0)} passages</p>
+        <section style={{ ...card, background: "var(--bg)", border: "1px solid var(--line)" }}>
+          <div className="mb-6 flex items-end justify-between gap-3">
+            <h2 className="m-0" style={{ fontSize: 22, lineHeight: "30px", fontWeight: 600 }}>
+              RDV · 14 jours
+            </h2>
+            <p className="m-0 text-sm" style={{ color: "var(--soft)" }}>
+              {rdv14.reduce((sum, item) => sum + item.value, 0)} passages
+            </p>
           </div>
           <VerticalBars items={rdv14} />
         </section>
 
-        <section className="rounded-2xl bg-gray-950 px-5 py-5 stroke-gradient [--stroke-opacity:0.15]">
+        <section style={{ ...card, background: "var(--bg)", border: "1px solid var(--line)" }}>
           <div className="mb-2 flex items-end justify-between gap-3">
-            <h2 className="font-bebas text-2xl text-black">Recettes / charges</h2>
-            <p className="text-xs text-gray-500">6 mois</p>
+            <h2 className="m-0" style={{ fontSize: 22, lineHeight: "30px", fontWeight: 600 }}>
+              Recettes / charges
+            </h2>
+            <p className="m-0 text-sm" style={{ color: "var(--soft)" }}>
+              6 mois
+            </p>
           </div>
-          <p className="mb-5 flex gap-4 text-xs text-gray-500">
+          <p className="mb-5 flex gap-4 text-sm" style={{ color: "var(--soft)" }}>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-sm bg-black" /> Recettes
+              <span className="h-2 w-2 rounded-sm" style={{ background: "var(--ink)" }} /> Recettes
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-sm bg-[#e0b12c]" /> Charges
+              <span className="h-2 w-2 rounded-sm" style={{ background: "#D6AB2B" }} /> Charges
             </span>
           </p>
           <GroupedBars items={caCharges} formatTip={(n, kind) => `${kind === "a" ? "Recettes" : "Charges"} · ${formatFcfa(n)}`} />
         </section>
 
-        <section className="rounded-2xl bg-gray-950 px-5 py-5 stroke-gradient [--stroke-opacity:0.15]">
-          <h2 className="font-bebas mb-5 text-2xl text-black">Moyens de paiement</h2>
+        <section style={{ ...card, background: "var(--bg)", border: "1px solid var(--line)" }}>
+          <h2 className="mb-6 m-0" style={{ fontSize: 22, lineHeight: "30px", fontWeight: 600 }}>
+            Moyens de paiement
+          </h2>
           {methods.length === 0 ? (
-            <p className="text-sm text-gray-500">Aucun encaissement pour le moment.</p>
+            <p className="m-0 text-sm" style={{ color: "var(--soft)" }}>
+              Aucun encaissement pour le moment.
+            </p>
           ) : (
             <HorizontalBars items={methods} formatValue={formatFcfa} />
           )}
         </section>
       </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl bg-gray-950 px-5 py-5 stroke-gradient [--stroke-opacity:0.15]">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="font-bebas text-2xl text-black">Prochaine semaine</h2>
-            <Link href="/admin/agenda" className="text-sm text-gray-500 hover:text-black">
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <section style={{ ...card, background: "var(--bg)", border: "1px solid var(--line)" }}>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="m-0" style={{ fontSize: 22, lineHeight: "30px", fontWeight: 600 }}>
+              Prochaine semaine
+            </h2>
+            <Link href="/admin/agenda" className="text-sm" style={{ color: "var(--soft)", textDecoration: "none" }}>
               Agenda
             </Link>
           </div>
           {upcoming.length === 0 ? (
-            <p className="text-sm text-gray-500">Aucun rendez-vous à venir.</p>
+            <p className="mt-4 m-0 text-sm" style={{ color: "var(--soft)" }}>
+              Aucun rendez-vous à venir.
+            </p>
           ) : (
-            <ul className="divide-y divide-black/5">
+            <ul className="mt-2 divide-y">
               {upcoming.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                   <div className="min-w-0">
-                    <p className="truncate text-black">{item.name}</p>
-                    <p className="text-gray-500">
+                    <p className="m-0 truncate" style={{ fontWeight: 600 }}>
+                      {item.name}
+                    </p>
+                    <p className="m-0" style={{ color: "var(--soft)" }}>
                       {item.dateIso === today ? "Aujourd’hui" : item.dateLabel} · {item.time} · {item.serviceName}
                     </p>
                   </div>
-                  <span className="shrink-0 text-gray-500">{formatFcfa(item.amount)}</span>
+                  <span className="shrink-0">{formatFcfa(item.amount)}</span>
                 </li>
               ))}
             </ul>
           )}
         </section>
 
-        <section className="rounded-2xl bg-gray-950 px-5 py-5 stroke-gradient [--stroke-opacity:0.15]">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="font-bebas text-2xl text-black">À encaisser</h2>
-            <Link href="/admin/factures" className="text-sm text-gray-500 hover:text-black">
+        <section style={{ ...card, background: "var(--bg)", border: "1px solid var(--line)" }}>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="m-0" style={{ fontSize: 22, lineHeight: "30px", fontWeight: 600 }}>
+              À encaisser
+            </h2>
+            <Link href="/admin/factures" className="text-sm" style={{ color: "var(--soft)", textDecoration: "none" }}>
               Factures
             </Link>
           </div>
           {unpaidInvoices.length === 0 ? (
-            <p className="text-sm text-gray-500">Rien en attente.</p>
+            <p className="mt-4 m-0 text-sm" style={{ color: "var(--soft)" }}>
+              Rien en attente.
+            </p>
           ) : (
-            <ul className="divide-y divide-black/5">
+            <ul className="mt-2 divide-y">
               {unpaidInvoices.slice(0, 6).map((item) => (
                 <li key={item.id}>
-                  <Link href={`/admin/factures/${item.id}`} className="flex items-center justify-between gap-3 py-3 text-sm hover:text-black">
+                  <Link
+                    href={`/admin/factures/${item.id}`}
+                    className="flex items-center justify-between gap-3 py-3 text-sm"
+                    style={{ textDecoration: "none", color: "inherit" }}
+                  >
                     <div className="min-w-0">
-                      <p className="truncate text-black">
+                      <p className="m-0 truncate" style={{ fontWeight: 600 }}>
                         {item.number} · {item.clientName}
                       </p>
-                      <p className="text-gray-500">{item.items.map((line) => line.name).join(", ") || "Facture"}</p>
+                      <p className="m-0" style={{ color: "var(--soft)" }}>
+                        {item.items.map((line) => line.name).join(", ") || "Facture"}
+                      </p>
                     </div>
-                    <span className="shrink-0 text-[#e0b12c]">{formatFcfa(item.amount)}</span>
+                    <span className="shrink-0">{formatFcfa(item.amount)}</span>
                   </Link>
                 </li>
               ))}

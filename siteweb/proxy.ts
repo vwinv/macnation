@@ -5,6 +5,7 @@ const CLIENT_COOKIE = "mn_client";
 const ADMIN_COOKIE = "mn_admin";
 
 const COMPTE_PUBLIC = new Set([
+  "/compte",
   "/compte/login",
   "/api/compte/login",
   "/api/compte/register",

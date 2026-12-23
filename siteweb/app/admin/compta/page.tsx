@@ -75,7 +75,7 @@ export default function ComptaPage() {
       {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
 
       <section className="mt-10">
-        <h2 className="font-bebas text-2xl text-[#e0b12c]">Mois</h2>
+        <h2 className="font-bebas text-2xl text-black">Mois</h2>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[480px] text-left text-sm">
             <thead className="text-gray-500">
@@ -102,7 +102,7 @@ export default function ComptaPage() {
                       <td className="py-3 text-black">{key}</td>
                       <td className="py-3 text-right">{formatFcfa(rec)}</td>
                       <td className="py-3 text-right">{formatFcfa(ch)}</td>
-                      <td className="py-3 text-right text-[#e0b12c]">{formatFcfa(rec - ch)}</td>
+                      <td className="py-3 text-right text-black">{formatFcfa(rec - ch)}</td>
                     </tr>
                   );
                 })
@@ -113,7 +113,7 @@ export default function ComptaPage() {
       </section>
 
       <section className="mt-10">
-        <h2 className="font-bebas text-2xl text-[#e0b12c]">Charges ce mois</h2>
+        <h2 className="font-bebas text-2xl text-black">Charges ce mois</h2>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {byCategory.map((item) => (
             <li key={item.id} className="flex items-center justify-between rounded-2xl bg-gray-950 px-4 py-4 stroke-gradient [--stroke-opacity:0.15]">

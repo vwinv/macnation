@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CART_MAX_QTY,
@@ -13,13 +14,15 @@ import {
   writeCart,
 } from "@/lib/cart";
 
+type CartToast = { name: string; image: string; key: number };
+
 type CartContextValue = {
   items: CartItem[];
   count: number;
   total: number;
   open: boolean;
   setOpen: (open: boolean) => void;
-  add: (product: CartProduct, qty?: number) => void;
+  add: (product: CartProduct, qty?: number, opts?: { openCart?: boolean; toast?: boolean }) => void;
   setQty: (id: string, qty: number) => void;
   remove: (id: string) => void;
   clear: () => void;
@@ -32,6 +35,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
+  const [toast, setToast] = useState<CartToast | null>(null);
 
   useEffect(() => {
     setItems(readCart());
@@ -40,11 +44,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setOpen(false);
+    setToast(null);
   }, [pathname]);
 
   useEffect(() => {
     if (ready) writeCart(items);
   }, [items, ready]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   const value = useMemo<CartContextValue>(
     () => ({
@@ -53,7 +64,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       total: cartTotal(items),
       open,
       setOpen,
-      add(product, qty = 1) {
+      add(product, qty = 1, opts) {
         const extra = clampCartQty(qty);
         setItems((current) => {
           const found = current.find((item) => item.id === product.id);
@@ -64,7 +75,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           }
           return [...current, { ...product, qty: extra }];
         });
-        setOpen(true);
+        if (opts?.openCart) setOpen(true);
+        if (opts?.toast !== false) {
+          setToast({ name: product.name, image: product.image, key: Date.now() });
+        }
       },
       setQty(id, qty) {
         const next = clampCartQty(qty);
@@ -80,7 +94,63 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [items, open],
   );
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  return (
+    <CartContext.Provider value={value}>
+      {children}
+      {toast ? (
+        <div
+          key={toast.key}
+          role="status"
+          className="pointer-events-none fixed bottom-6 left-4 right-4 z-[80] flex justify-center"
+        >
+          <div
+            className="mn-cart-toast pointer-events-auto box-border flex w-[min(560px,100%)] items-center"
+            style={{
+              padding: "10px 10px 10px 12px",
+              borderRadius: 999,
+              border: "1px solid #D6AB2B",
+              background: "#0B0B0B",
+              color: "#FFFFFF",
+              boxShadow: "0 18px 44px rgba(0,0,0,.35)",
+              gap: 14,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={toast.image}
+              alt=""
+              style={{ width: 56, height: 56, objectFit: "cover", borderRadius: 18, flex: "none" }}
+            />
+            <span className="min-w-0 flex-1" style={{ fontSize: 16, lineHeight: "22px" }}>
+              <strong className="block" style={{ fontWeight: 600 }}>
+                {toast.name}
+              </strong>
+              <span style={{ fontWeight: 400 }}>Ajouté au panier</span>
+            </span>
+            <Link
+              href="/panier"
+              className="mn-gold-cta mn-b inline-flex shrink-0 items-center justify-center"
+              onClick={() => setToast(null)}
+              style={{
+                minHeight: 48,
+                padding: "0 22px",
+                borderRadius: 999,
+                border: 0,
+                fontFamily: "inherit",
+                fontSize: 15,
+                fontWeight: 500,
+                lineHeight: 1.2,
+                textDecoration: "none",
+                whiteSpace: "nowrap",
+              }}
+            >
+              Voir le panier
+            </Link>
+          </div>
+        </div>
+      ) : null}
+    </CartContext.Provider>
+  );
 }
 
 export function useCart() {

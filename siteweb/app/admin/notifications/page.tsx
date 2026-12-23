@@ -16,10 +16,8 @@ type Campaign = {
   clientIds: string[];
 };
 
-const field =
-  "h-11 rounded-lg bg-gray-900 px-3 text-black outline-none ring-1 ring-black/10 focus:ring-[#e0b12c]/50";
-const area =
-  "rounded-lg bg-gray-900 px-3 py-2 text-black outline-none ring-1 ring-black/10 focus:ring-[#e0b12c]/50";
+const field = "w-full";
+const area = "w-full";
 
 function kindLabel(kind: string) {
   switch (kind) {
@@ -200,14 +198,14 @@ export default function AdminNotificationsPage() {
             <button
               type="button"
               onClick={() => setAudience("general")}
-              className={`h-10 cursor-pointer rounded-lg px-4 text-sm ${audience === "general" ? "btn-gold" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"}`}
+              className={`h-10 cursor-pointer rounded-lg px-4 text-sm ${audience === "general" ? "bg-black text-white" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"}`}
             >
               Générale
             </button>
             <button
               type="button"
               onClick={() => setAudience("targeted")}
-              className={`h-10 cursor-pointer rounded-lg px-4 text-sm ${audience === "targeted" ? "btn-gold" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"}`}
+              className={`h-10 cursor-pointer rounded-lg px-4 text-sm ${audience === "targeted" ? "bg-black text-white" : "bg-gray-900 text-gray-400 ring-1 ring-black/10 hover:text-black"}`}
             >
               Ciblée
             </button>

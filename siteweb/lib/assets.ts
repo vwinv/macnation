@@ -73,7 +73,7 @@ export const pageImages = {
 } as const;
 
 export const navLinks = [
-  { href: "/services", label: "Catalogue" },
+  { href: "/services", label: "Prestations" },
   { href: "/boutique", label: "Boutique" },
   { href: "/abonnements", label: "Abonnements" },
 ] as const;

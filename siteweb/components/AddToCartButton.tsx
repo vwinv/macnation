@@ -12,7 +12,7 @@ export default function AddToCartButton({ product }: { product: CartProduct }) {
       type="button"
       onClick={() => add(product)}
       aria-label={`Ajouter ${product.name} au panier`}
-      className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-black text-white transition-all hover:bg-[#e0b12c] hover:text-black active:scale-[0.98]"
+      className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black text-white transition-all hover:bg-[#e0b12c] hover:text-black active:scale-[0.98]"
     >
       <ShoppingCart size={18} weight="bold" />
     </button>

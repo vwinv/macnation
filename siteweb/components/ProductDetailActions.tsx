@@ -17,7 +17,7 @@ export default function ProductDetailActions({ product }: { product: CartProduct
           type="button"
           aria-label="Diminuer"
           onClick={() => setQty((n) => Math.max(1, n - 1))}
-          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg ring-1 ring-black/10"
+          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full ring-1 ring-black/10"
         >
           <Minus size={14} />
         </button>
@@ -26,7 +26,7 @@ export default function ProductDetailActions({ product }: { product: CartProduct
           type="button"
           aria-label="Augmenter"
           onClick={() => setQty((n) => Math.min(CART_MAX_QTY, n + 1))}
-          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg ring-1 ring-black/10"
+          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full ring-1 ring-black/10"
         >
           <Plus size={14} />
         </button>
@@ -34,7 +34,7 @@ export default function ProductDetailActions({ product }: { product: CartProduct
       <button
         type="button"
         onClick={() => add(product, qty)}
-        className="btn-gold mt-6 inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-lg text-sm font-medium sm:w-auto sm:px-8"
+        className="btn-gold mt-6 inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-full text-sm font-semibold sm:w-auto sm:px-8"
       >
         Ajouter au panier
       </button>

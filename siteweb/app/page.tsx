@@ -1,72 +1,67 @@
 import Hero from "@/components/home/Hero";
-import BrandStory from "@/components/home/BrandStory";
-import SalonPlace from "@/components/home/SalonPlace";
-import OfferStrip from "@/components/home/OfferStrip";
-import JoinCTA from "@/components/home/JoinCTA";
-import { getSiteContent } from "@/lib/api";
+import ChooseCut from "@/components/home/ChooseCut";
+import Vision from "@/components/home/Vision";
+import NationCards from "@/components/home/NationCards";
+import EnterSalon from "@/components/home/EnterSalon";
+import Takeaway from "@/components/home/Takeaway";
+import NotreHistoire from "@/components/home/NotreHistoire";
+import VisitSalon from "@/components/home/VisitSalon";
+import { getCatalogServices, getSiteContent, type CatalogService } from "@/lib/api";
+import { people } from "@/lib/assets";
+import { services as fallbackServices } from "@/lib/data";
+import { parseFcfa } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
+function fallbackCatalog(): CatalogService[] {
+  return fallbackServices.map((s) => {
+    const quoted = /sur devis/i.test(s.price);
+    const from = /à partir|dès/i.test(s.price);
+    return {
+      id: s.id,
+      name: s.name,
+      duration: s.duration,
+      description: s.description,
+      category: "category" in s && typeof s.category === "string" ? s.category : "tag" in s && typeof s.tag === "string" ? s.tag : "",
+      image: s.id === "domicile" ? people.domicile : s.image,
+      price: quoted ? null : parseFcfa(s.price),
+      priceLabel: quoted ? "Sur devis" : from ? s.price.replace(/à partir de/i, "Dès") : null,
+    };
+  });
+}
+
 export default async function HomePage() {
-  const content = await getSiteContent();
+  const [content, catalog] = await Promise.all([getSiteContent(), getCatalogServices().catch(() => [] as CatalogService[])]);
+  const services = catalog.length ? catalog : fallbackCatalog();
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-between">
+    <main className="flex min-h-screen flex-col">
       <Hero
         title={content.heroTitle}
         cta={content.heroCta}
         secondaryCta={content.heroSecondaryCta}
         image={content.images.hero}
+        images={[content.images.salonBanner, content.images.brandOffer, content.images.boutique]}
+        city={content.salonCity === "Dakar" ? "Nord Foire" : content.salonCity}
       />
-      <BrandStory
-        mosaic={[
-          { src: content.images.brandMosaic[0], alt: "Accueil MAC NATION" },
-          { src: content.images.brandMosaic[1], alt: "Postes de coupe" },
-          { src: content.images.brandMosaic[2], alt: "Clients en attente" },
-          { src: content.images.brandMosaic[3], alt: "Boutique et accueil" },
-        ]}
-        placeImage={content.images.brandPlace}
-        offerImage={content.images.brandOffer}
-        kicker={content.brandKicker}
-        title={content.brandTitle}
-        highlight={content.brandHighlight}
-        text={content.brandText}
-        values={content.brandValues}
-        valuesTitle={content.brandValuesTitle}
-        valuesText={content.brandValuesText}
-        placeTitle={content.brandPlaceTitle}
-        placeText={content.brandPlaceText}
-        offerTitle={content.brandOfferTitle}
-        offerText={content.brandOfferText}
-        historyTitle={content.brandHistoryTitle}
-        history={content.brandHistory}
+      <ChooseCut services={services} />
+      <Vision title={content.brandTitle} values={content.brandValues} />
+      <NationCards title={content.plansTitle} text={content.plansText} />
+      <EnterSalon title={content.salonGalleryTitle} images={content.images.salonGallery} />
+      <Takeaway title={content.boutiqueTitle} cta={content.boutiqueCta} />
+      <NotreHistoire
+        title={content.brandHistoryTitle}
+        image={content.images.brandPlace}
+        beats={content.brandHistory}
       />
-      <SalonPlace
-        kicker={content.salonKicker}
-        title={content.salonTitle}
-        subtitle={content.salonSubtitle}
-        text={content.salonText}
-        cta={content.salonCta}
-        galleryTitle={content.salonGalleryTitle}
+      <VisitSalon
         address={content.salonAddress}
         city={content.salonCity}
         country={content.salonCountry}
         hours={content.salonHours}
         phone={content.salonPhone}
-        banner={content.images.salonBanner}
-        gallery={content.images.salonGallery}
+        cta={content.salonCta}
       />
-      <OfferStrip
-        boutiqueTitle={content.boutiqueTitle}
-        boutiqueText={content.boutiqueText}
-        boutiqueCta={content.boutiqueCta}
-        plansTitle={content.plansTitle}
-        plansText={content.plansText}
-        plansCta={content.plansCta}
-        boutiqueImage={content.images.boutique}
-        plansImage={content.images.plans}
-      />
-      <JoinCTA title={content.ctaTitle} items={content.ctaItems} image={content.images.cta} />
     </main>
   );
 }

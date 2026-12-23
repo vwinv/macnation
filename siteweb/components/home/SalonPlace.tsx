@@ -6,7 +6,6 @@ import { salonInfo } from "@/lib/assets";
 import { DEFAULT_SITE_CONTENT } from "@/lib/site-content";
 import Reveal from "@/components/Reveal";
 import Magnetic from "@/components/motion/Magnetic";
-import ParallaxMedia from "@/components/motion/ParallaxMedia";
 import SplitWords from "@/components/motion/SplitWords";
 
 function mapsUrls(query: string) {
@@ -49,53 +48,53 @@ export default function SalonPlace({
   const maps = mapsUrls(`${address}, ${city}, ${country}`);
 
   return (
-    <section id="salon" className="w-full scroll-mt-28 px-6 pb-4">
-      <div className="mx-auto max-w-[1200px]">
-        <header className="mx-auto mb-10 max-w-[40rem] text-center">
+    <section id="salon" className="w-full scroll-mt-28 px-6 pb-6 sm:px-10">
+      <div className="mx-auto max-w-[1100px]">
+        <header className="mx-auto mb-12 max-w-[40rem] text-center">
           <Reveal>
-            <p className="text-xs tracking-[0.32em] text-[#e0b12c]">{kicker}</p>
+            <p className="text-[11px] font-medium tracking-[0.32em] text-[#e0b12c]">{kicker}</p>
           </Reveal>
-          <SplitWords as="h2" text={title} delay={0.08} className="title1 mt-3 text-4xl sm:text-5xl md:text-6xl" />
+          <SplitWords as="h2" text={title} delay={0.08} className="title1 mt-4 text-4xl sm:text-5xl md:text-[3.5rem]" />
           <Reveal delay={0.16}>
             <p className="mt-4 text-sm leading-relaxed text-gray-400 md:text-base">{subtitle}</p>
           </Reveal>
         </header>
 
         <Reveal preset="clip">
-          <ParallaxMedia className="relative aspect-[16/10] w-full min-w-0 rounded-2xl sm:aspect-[16/9] md:aspect-[16/8]">
+          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[1.6rem] sm:aspect-[16/8] sm:rounded-[2rem]">
             <CatalogImage src={banner} alt={title} sizes="100vw" />
-          </ParallaxMedia>
+          </div>
         </Reveal>
 
         <div className="grid grid-cols-1 gap-10 py-12 lg:grid-cols-[1.4fr_0.8fr]">
           <Reveal>
-            <p className="max-w-[65ch] text-sm leading-relaxed text-gray-400">{text}</p>
+            <p className="max-w-[65ch] text-sm leading-relaxed text-gray-400 md:text-base">{text}</p>
             <Magnetic className="mt-8 inline-flex">
               <Link
                 href="/rendez-vous"
-                className="btn-gold inline-flex h-11 cursor-pointer items-center rounded-lg px-8 text-sm transition-all"
+                className="btn-gold inline-flex h-12 cursor-pointer items-center rounded-full px-8 text-sm font-semibold transition-all"
               >
                 {cta}
               </Link>
             </Magnetic>
           </Reveal>
           <Reveal delay={0.1} preset="right">
-            <aside className="rounded-2xl bg-black p-6 ring-1 ring-[#e0b12c]/15">
-              <p className="flex items-start gap-2 text-sm text-white/80">
-                <MapPin size={18} className="mt-0.5 shrink-0" />
+            <aside className="rounded-[1.6rem] bg-black p-7 text-white">
+              <p className="flex items-start gap-3 text-sm text-white/80">
+                <MapPin size={18} className="mt-0.5 shrink-0 text-[#e0b12c]" />
                 <span>
                   {address}
                   <br />
                   {city}, {country}
                 </span>
               </p>
-              <p className="mt-4 flex items-start gap-2 text-sm text-white/60">
-                <Clock size={18} className="mt-0.5 shrink-0" />
+              <p className="mt-5 flex items-start gap-3 text-sm text-white/60">
+                <Clock size={18} className="mt-0.5 shrink-0 text-[#e0b12c]" />
                 {hours}
               </p>
               {phone ? (
-                <p className="mt-4 flex items-start gap-2 text-sm text-white/80">
-                  <Phone size={18} className="mt-0.5 shrink-0" />
+                <p className="mt-5 flex items-start gap-3 text-sm text-white/80">
+                  <Phone size={18} className="mt-0.5 shrink-0 text-[#e0b12c]" />
                   <a className="hover:text-[#e0b12c]" href={`tel:${phone.replace(/\s/g, "")}`}>
                     {phone}
                   </a>
@@ -106,7 +105,7 @@ export default function SalonPlace({
         </div>
 
         <Reveal preset="scale">
-          <div className="overflow-hidden rounded-2xl bg-black ring-1 ring-black/10">
+          <div className="overflow-hidden rounded-[1.6rem] bg-black">
             <iframe
               title={`Carte ${title}`}
               src={maps.embed}
@@ -115,7 +114,7 @@ export default function SalonPlace({
               referrerPolicy="no-referrer-when-downgrade"
               allowFullScreen
             />
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-5">
               <p className="text-sm text-white">
                 {address}, {city}
               </p>
@@ -123,7 +122,7 @@ export default function SalonPlace({
                 href={maps.open}
                 target="_blank"
                 rel="noreferrer"
-                className="btn-gold inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-medium"
+                className="btn-gold inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-semibold"
               >
                 Ouvrir dans Google Maps
                 <ArrowSquareOut size={16} />
@@ -132,11 +131,11 @@ export default function SalonPlace({
           </div>
         </Reveal>
 
-        <div className="pb-8 pt-16">
+        <div className="pb-10 pt-16">
           <Reveal>
-            <h3 className="font-bebas text-4xl text-black">{galleryTitle}</h3>
+            <h3 className="title1 text-3xl sm:text-4xl">{galleryTitle}</h3>
           </Reveal>
-          <div className="mt-6">
+          <div className="mt-8">
             <SalonGallery images={gallery} />
           </div>
         </div>

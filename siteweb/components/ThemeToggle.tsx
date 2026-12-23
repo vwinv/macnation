@@ -9,7 +9,7 @@ export default function ThemeToggle({
   className = "",
 }: {
   variant?: "icon" | "pills" | "menu";
-  tone?: "onDark" | "onSurface";
+  tone?: "onDark" | "onSurface" | "ghost";
   className?: string;
 }) {
   const { dark, setTheme, toggleTheme } = useTheme();
@@ -50,7 +50,7 @@ export default function ThemeToggle({
       <button
         type="button"
         onClick={toggleTheme}
-        className={`flex w-full items-center justify-between rounded-lg px-3 py-3 text-sm text-white transition-colors hover:bg-white/10 ${className}`}
+        className={`flex w-full items-center justify-between rounded-full px-4 py-3 text-sm text-white transition-colors hover:bg-white/10 ${className}`}
       >
         <span>{dark ? "Mode clair" : "Mode sombre"}</span>
         {dark ? <Sun size={18} weight="bold" /> : <Moon size={18} weight="bold" />}
@@ -63,13 +63,25 @@ export default function ThemeToggle({
       type="button"
       aria-label={dark ? "Passer en mode clair" : "Passer en mode sombre"}
       onClick={toggleTheme}
-      className={`relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full ring-1 transition-all ${
-        tone === "onSurface"
-          ? "text-black ring-black/15 hover:text-[#e0b12c]"
-          : "text-white ring-white/20 hover:text-[#e0b12c]"
+      className={`relative flex shrink-0 cursor-pointer items-center justify-center transition-all ${
+        tone === "ghost"
+          ? "h-11 w-11 bg-transparent p-0 text-white hover:opacity-70"
+          : tone === "onSurface"
+            ? "h-9 w-9 rounded-full text-black ring-1 ring-black/15 hover:text-[#e0b12c]"
+            : "h-9 w-9 rounded-full text-white ring-1 ring-white/20 hover:text-[#e0b12c]"
       } ${className}`}
+      style={tone === "ghost" ? { border: 0, borderRadius: 22 } : undefined}
     >
-      {dark ? <Sun size={18} weight="bold" /> : <Moon size={18} weight="bold" />}
+      {tone === "ghost" ? (
+        <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" style={{ flex: "none" }}>
+          <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
+        </svg>
+      ) : dark ? (
+        <Sun size={20} weight="bold" />
+      ) : (
+        <Moon size={20} weight="bold" />
+      )}
     </button>
   );
 }
